@@ -42,10 +42,122 @@ The grey-box course has kickers, drops, crouch-pop gaps, narrow landings, and cr
 
 Debug overlay: fps, frame time, tick, speed.
 
+## Level editor
+
+```bash
+npm run editor
+```
+
+This starts a dev server on port 5174 and opens [http://127.0.0.1:5174/editor.html](http://127.0.0.1:5174/editor.html). The page is also at `/editor.html` on any running `npm run dev`. The editor and its save endpoint exist only on the dev server. `npm run build` leaves them out, and a test checks that.
+
+Levels are JSON files in `packages/content/src/levels`. Save writes them there. The game opens with `grey-box-2.json`; to ride another level, open it in the editor and press P.
+
+| Action | How |
+| --- | --- |
+| Play, or back to editing | P |
+| Back, one step at a time | Esc |
+| Select and move | V, then click and drag |
+| Draw ground | T, then click. Click the line to add a point. Esc ends the line, and the next click starts a new section |
+| Place an element | Click it in the palette, then click in the level. Shift places more |
+| Duplicate, delete | Cmd+D, Backspace |
+| Nudge | Arrow keys |
+| Grid on or off | G. Hold Alt to ignore the grid and the ground |
+| Pan | Two-finger scroll, or drag empty space |
+| Zoom | Pinch, Cmd+scroll, or + and - |
+| Show the whole level | F |
+| Undo, redo, save | Cmd+Z, Shift+Cmd+Z, Cmd+S |
+
+On Windows and Linux, use Ctrl instead of Cmd.
+
+### Add an element
+
+1. Create one file in `packages/sim/src/elements`:
+
+```ts
+import { Box, type Brush, Element, type HookContext, number } from "../scripting/index.ts";
+
+/** Slows the rider down for as long as they are in it. */
+export class Mud extends Element<typeof Mud.fields> {
+  static readonly type = "mud";
+  static readonly label = "Mud";
+  static readonly body = "surface";
+  static readonly fields = {
+    width: number(3, { min: 1, max: 20, unit: "m" }),
+    drag: number(0.02, { min: 0, max: 0.2, step: 0.01 }),
+  };
+
+  get shape(): Box {
+    return new Box(this.props.width, 0.2);
+  }
+
+  override onContact({ rider }: HookContext): void {
+    rider.push(-rider.speed * this.props.drag);
+  }
+
+  paint(brush: Brush): void {
+    brush.rect(-this.props.width / 2, 0, this.props.width, 0.1, 0x5b4030);
+  }
+}
+```
+
+2. Add `Mud` to the list in `packages/sim/src/elements/index.ts`.
+
+The palette button, its picture and the property panel come from the class. `type` is stored in level files, so do not rename it later.
+
+`body` says how the rider meets the element. No kind blocks the rider by itself; the hooks decide what happens.
+
+| Hook | Called | For |
+| --- | --- | --- |
+| `onTick` | Every tick | All |
+| `onContactStart`, `onContact`, `onContactEnd` | First tick, every tick, and after the end of a touch | All |
+| `onCollision` | The rider ran into it | `obstacle` |
+| `onTriggerEnter`, `onTriggerExit` | The rider entered or left the zone | `trigger` |
+
+`surface` elements lie on the ground and follow its slope. They get the contact hooks.
+
+### Add a behaviour
+
+A behaviour is a script that can be attached to any element in the editor. It has the same fields and hooks, but no body, shape or picture. Create one file in `packages/sim/src/behaviours` and add the class to `packages/sim/src/behaviours/index.ts`:
+
+```ts
+import { Behaviour, type HookContext, number } from "../scripting/index.ts";
+
+type State = { touches: number };
+
+/** Crashes the rider on the given touch. */
+export class CrashAfter extends Behaviour<typeof CrashAfter.fields, State> {
+  static readonly type = "crash-after";
+  static readonly label = "Crash after touches";
+  static readonly fields = {
+    touches: number(3, { min: 1, max: 20, step: 1 }),
+  };
+
+  override initialState(): State {
+    return { touches: 0 };
+  }
+
+  override onContactStart({ rider, state }: HookContext<State>): void {
+    state.touches += 1;
+    if (state.touches >= this.props.touches) rider.crash();
+  }
+}
+```
+
+### Rules for hooks
+
+- Hooks run inside the simulation, 64 times a second. They must give the same result on every machine: no DOM, Pixi, `Date`, `Math.random` or `Math.sin`. Use `tick` for time and `random()` for chance.
+- Anything that changes during a ride goes in `state`, as plain numbers, booleans and texts. Instances are frozen, so a field set on `this` throws.
+- `rider` can `push`, `launch`, `crash`, `saveCheckpoint` and `finish`. `self`, the element, can `sleep` and `moveTo`.
+
 ## Layout
 
 - `packages/sim` — deterministic simulation, 64 ticks/s, no Pixi, no clock, no `Math.random`
-- `packages/content` — track and tuning
+  - `scripting` — base classes for elements and behaviours, their fields, shapes and hooks
+  - `elements`, `behaviours` — one file per type
+  - `level` — level format, validation and loading
+- `packages/content` — level files and tuning
 - `packages/protocol` — input shape for the later server
 - `apps/client` — Vite, PixiJS drawing, keyboard, HUD
+  - `src/editor` — level editor
+  - `dev` — level file endpoint of the dev server
 - `apps/server` — headless sim smoke check; Colyseus is not started yet

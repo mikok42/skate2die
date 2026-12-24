@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import type { Plugin, ViteDevServer } from "vite";
+import { resolve } from "node:path";
+import { normalizePath, type Plugin, type ViteDevServer } from "vite";
 import { LEVELS_ENDPOINT } from "../src/editor/endpoint.ts";
 import { LevelFiles } from "./level-files.ts";
 
@@ -8,6 +9,7 @@ const MAX_BODY_BYTES = 5_000_000;
 /** Lets the editor save levels into the repo. Exists only in the dev server, never in a build. */
 export function levelFilesPlugin(dir: string): Plugin {
   const files = new LevelFiles(dir);
+  const prefix = `${normalizePath(resolve(dir))}/`;
   return {
     name: "skate2die:level-files",
     apply: "serve",
@@ -23,7 +25,7 @@ export function levelFilesPlugin(dir: string): Plugin {
 
     /** Without this, saving the default course would reload the editor and lose its undo history. */
     hotUpdate({ file }) {
-      if (file.startsWith(`${dir}/`)) return [];
+      if (file.startsWith(prefix)) return [];
     },
   };
 }
