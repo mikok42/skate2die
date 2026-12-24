@@ -29,7 +29,7 @@ describe("ride", () => {
     expect(world.player.combo).toContain("OLLIE");
   });
 
-  it("holding Space reaches a higher ollie than a short tap", () => {
+  it("tap and hold Space reach the same ollie height", () => {
     function peak(holdTicks: number): number {
       const world = createWorld(1);
       for (let i = 0; i < 20; i++) stepWorld(world, hold({ accel: true }));
@@ -44,7 +44,7 @@ describe("ride", () => {
       return maxY;
     }
     expect(peak(0)).toBeGreaterThan(5.5);
-    expect(peak(14)).toBeGreaterThan(peak(0) + 0.45);
+    expect(peak(14)).toBeCloseTo(peak(0), 5);
   });
 
   it("kickflip starts in the air only with Space plus Arrow Up", () => {

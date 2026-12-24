@@ -30,7 +30,7 @@ npm run typecheck
 | --- | --- |
 | Accelerate | D or Right |
 | Brake | A, Left, or S |
-| Ollie | Space: jumps immediately. Hold for a higher ollie, tap for a short hop |
+| Ollie | Space |
 | Crouch | Hold Arrow Down on the ground |
 | Higher ollie | Release Arrow Down and press Space within about 50 ms (either order) |
 | Kickflip | Space + Arrow Up while airborne |

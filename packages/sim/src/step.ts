@@ -9,9 +9,6 @@ import {
   GRAVITY,
   GREY_BOX_TRACK,
   JUMP_BUFFER_TICKS,
-  JUMP_CUT_SCALE,
-  JUMP_HOLD_ACCEL,
-  JUMP_HOLD_TICKS,
   JUMP_IMPULSE,
   LAND_SQUASH_TICKS,
   OLLIE_POP_TICKS,
@@ -67,8 +64,6 @@ function land(p: PlayerState, groundY: number, tx: number, ty: number): void {
   p.vx = p.speed * tx;
   p.vy = p.speed * ty;
   p.jumping = false;
-  p.jumpHold = 0;
-  p.jumpCut = false;
   p.coyote = 0;
   p.squash = LAND_SQUASH_TICKS;
   p.popAnim = 0;
@@ -111,8 +106,6 @@ function tryJump(p: PlayerState, input: Input, ground: { tx: number; ty: number 
     p.coyote = 0;
     p.jumpBuffer = 0;
     p.jumping = true;
-    p.jumpCut = false;
-    p.jumpHold = JUMP_HOLD_TICKS;
     p.ollieAge = 0;
     p.popAnim = OLLIE_POP_TICKS;
     p.crouch = 0;
@@ -224,10 +217,6 @@ function substepGround(p: PlayerState, input: Input, track: Track): void {
 }
 
 function substepAir(p: PlayerState, input: Input, track: Track): void {
-  if (p.jumping && p.jumpHold > 0 && input.jump) {
-    p.vy += JUMP_HOLD_ACCEL * SUB_DT;
-  }
-
   p.vy -= GRAVITY * SUB_DT;
   if (input.accel) p.vx += ACCEL * 0.25 * SUB_DT;
   if (input.brake) p.vx -= BRAKE * 0.2 * SUB_DT * (p.vx >= 0 ? 1 : -1);
@@ -258,14 +247,6 @@ export function stepWorld(world: World, input: Input, track: Track = GREY_BOX_TR
   updateCrouch(p, input);
   tryJump(p, input, ground);
   startAirTricks(p, input);
-  if (p.jumping && p.jumpHold > 0 && input.jump) p.jumpHold -= 1;
-  else if (!input.jump) p.jumpHold = 0;
-
-  // Instant ollie on press. Release Space while still rising to cut the hop short.
-  if (p.jumping && !p.grounded && !input.jump && !p.jumpCut && p.vy > 0) {
-    p.vy *= JUMP_CUT_SCALE;
-    p.jumpCut = true;
-  }
 
   for (let i = 0; i < SUBSTEPS; i++) {
     if (p.grounded) substepGround(p, input, track);
