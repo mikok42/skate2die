@@ -7,6 +7,15 @@ import { PairModel } from "./scoring/pair-model.ts";
 import { VarietyModel } from "./scoring/variety-model.ts";
 import { allTricks } from "./scoring/tricks.ts";
 
+it("only the kickflip declares a bail when it is unfinished at landing", () => {
+  expect(allTricks().map((trick) => [trick.id, trick.unfinishedLanding])).toEqual([
+    ["kickflip", "bail"],
+    ["heelflip", "keep"],
+    ["shove-it", "keep"],
+    ["grab", "keep"],
+  ]);
+});
+
 function hold(partial: Partial<Input>): Input {
   return { ...EMPTY_INPUT, ...partial };
 }
@@ -129,12 +138,18 @@ describe("combo rules", () => {
     const speed = world.player.vx;
     landHolding(world, keep);
     expect(world.crashTicks).toBe(0);
-    expect(world.player.bail).toBe(0);
-    expect(world.player.lastTrick).not.toBe("BAIL");
-    expect(world.player.speed).toBeGreaterThan(Math.abs(speed) * 0.7);
     expect(world.score.entries.map((entry) => entry.id)).toEqual([kept]);
     expect(pendingScore(world.score).total).toBe(kept === "shove-it" ? 90 : 110);
     expect(world.score.comboLeft).toBe(64);
+    if (id === "kickflip") {
+      expect(world.player.bail).toBe(28);
+      expect(world.player.lastTrick).toBe("BAIL");
+      expect(world.player.speed).toBeLessThan(Math.abs(speed) * 0.5);
+    } else {
+      expect(world.player.bail).toBe(0);
+      expect(world.player.lastTrick).not.toBe("BAIL");
+      expect(world.player.speed).toBeGreaterThan(Math.abs(speed) * 0.7);
+    }
   });
 
   it("ollie adds a flat 10 outside the model", () => {

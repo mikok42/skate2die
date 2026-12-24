@@ -18,4 +18,4 @@ export function allTricks(): readonly Trick[] {
   return TRICKS;
 }
 
-export type { Trick, TrickChannel, TrickId, TrickPose } from "./trick.ts";
+export type { Trick, TrickChannel, TrickId, TrickPose, UnfinishedLanding } from "./trick.ts";

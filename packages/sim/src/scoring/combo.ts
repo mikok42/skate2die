@@ -121,6 +121,18 @@ export function tickAirTricks(score: ScoreState, input: Input): void {
   blendPoses(score);
 }
 
+/** True when an unfinished trick asks to bail the landing. */
+export function unfinishedLandingBails(score: ScoreState): boolean {
+  for (const channel of CHANNELS) {
+    const run = score.channels[channel];
+    if (!run.id) continue;
+    const trick = trickById(run.id);
+    const unfinished = trick.held ? run.tick < trick.duration : true;
+    if (unfinished && trick.unfinishedLanding === "bail") return true;
+  }
+  return false;
+}
+
 export function landCombo(score: ScoreState): void {
   for (const channel of CHANNELS) {
     const run = score.channels[channel];

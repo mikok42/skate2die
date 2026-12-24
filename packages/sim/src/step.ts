@@ -34,7 +34,7 @@ import { prngNext } from "./prng.ts";
 import { Rider } from "./scripting/rider.ts";
 import { sampleGround, trackBounds } from "./terrain.ts";
 import type { PlayerState, World } from "./types.ts";
-import { bank, comboLabel, landCombo, loseCombo, noteTakeoff, tickAirTricks, tickGroundCombo } from "./scoring/combo.ts";
+import { bank, comboLabel, landCombo, loseCombo, noteTakeoff, tickAirTricks, tickGroundCombo, unfinishedLandingBails } from "./scoring/combo.ts";
 import { beginCrash, respawnAtCheckpoint } from "./world.ts";
 
 function quantizePlayer(p: PlayerState): void {
@@ -53,7 +53,7 @@ function setCombo(p: PlayerState, score: World["score"]): void {
   p.combo = comboLabel(score, p.jumping || !p.grounded);
 }
 
-function land(p: PlayerState, groundY: number, tx: number, ty: number): void {
+function land(p: PlayerState, groundY: number, tx: number, ty: number, bailTrick: boolean): void {
   const impact = p.vy < 0 ? -p.vy : 0;
   const names: string[] = [];
   if (p.jumping || p.combo.includes("OLLIE")) names.push("OLLIE");
@@ -73,7 +73,7 @@ function land(p: PlayerState, groundY: number, tx: number, ty: number): void {
   p.popped = false;
   p.crouch = 0;
 
-  if (impact > LAND_BAIL_SPEED) {
+  if (bailTrick || impact > LAND_BAIL_SPEED) {
     p.bail = BAIL_TICKS;
     p.speed *= 0.35;
     p.lastTrick = "BAIL";
@@ -240,7 +240,7 @@ function hitPlatformSide(p: PlayerState, prevX: number): void {
   if (Math.abs(p.vx) > 0.15) p.facing = p.vx > 0 ? 1 : -1;
 }
 
-function substepAir(p: PlayerState, input: Input, track: Track): void {
+function substepAir(p: PlayerState, input: Input, track: Track, score: World["score"]): void {
   const prevX = p.x;
   const prevY = p.y;
   p.vy -= GRAVITY * SUB_DT;
@@ -266,7 +266,7 @@ function substepAir(p: PlayerState, input: Input, track: Track): void {
   const cameDownOntoTop = prevFeet >= ground.y - 0.08 && prevY >= top - 0.12;
 
   if (p.vy <= 0 && cameDownOntoTop && p.y <= top) {
-    land(p, ground.y, ground.tx, ground.ty);
+    land(p, ground.y, ground.tx, ground.ty, unfinishedLandingBails(score));
     return;
   }
 
@@ -368,7 +368,7 @@ export function stepWorld(world: World, input: Input, level: Level = GREY_BOX_LE
 
   for (let i = 0; i < SUBSTEPS; i++) {
     if (p.grounded) substepGround(p, input, level);
-    else substepAir(p, input, level);
+    else substepAir(p, input, level, world.score);
   }
 
   if (p.grounded) {
