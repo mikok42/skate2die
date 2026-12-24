@@ -21,8 +21,8 @@ describe("long course", () => {
       const world = createWorld(1);
       world.player.x = 100;
       world.player.y = 2.88;
-      world.player.speed = 16;
-      world.player.vx = 16;
+      world.player.speed = 18;
+      world.player.vx = 18;
       let jumped = false;
       for (let i = 0; i < 90; i++) {
         const near = world.player.grounded && world.player.x >= 107.2 && !jumped;
@@ -47,7 +47,8 @@ describe("long course", () => {
     const popped = attempt(true);
     expect(plain.crashed).toBe(true);
     expect(popped.landed).toBe(true);
-    expect(popped.x).toBeGreaterThan(124.9);
+    expect(popped.x).toBeGreaterThan(122.15);
+    expect(popped.landed).toBe(true);
   });
 
   it("a bot can finish the course", () => {
@@ -78,7 +79,7 @@ describe("long course", () => {
   it("crashing an obstacle respawns at the last checkpoint", () => {
     const world = createWorld(1);
     world.checkpoint = 2;
-    world.player.x = 149.4;
+    world.player.x = 163.4;
     world.player.y = 0.88;
     world.player.speed = 10;
     world.started = true;

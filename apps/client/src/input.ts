@@ -1,7 +1,7 @@
 import { POP_WINDOW_MS } from "@skate2die/content";
 import { EMPTY_INPUT, type Input } from "@skate2die/protocol";
 
-export type Action = "accel" | "brake" | "jump" | "up" | "grab" | "restart";
+export type Action = "accel" | "reverse" | "brake" | "jump" | "up" | "grab" | "restart";
 
 export type TimedEvent = {
   action: Action;
@@ -12,8 +12,8 @@ export type TimedEvent = {
 const KEY_MAP: Record<string, Action> = {
   KeyD: "accel",
   ArrowRight: "accel",
-  KeyA: "brake",
-  ArrowLeft: "brake",
+  KeyA: "reverse",
+  ArrowLeft: "reverse",
   KeyS: "brake",
   ArrowDown: "grab",
   Space: "jump",
@@ -89,6 +89,7 @@ export class InputBuffer {
     this.restartPressed = pressed.has("restart");
     return {
       accel: this.held.has("accel") || pressed.has("accel"),
+      reverse: this.held.has("reverse") || pressed.has("reverse"),
       brake: this.held.has("brake") || pressed.has("brake"),
       jump: this.held.has("jump") || pressed.has("jump"),
       jumpPressed: pressed.has("jump"),

@@ -92,7 +92,7 @@ function frame(now: number): void {
     `fps ${fps.toFixed(0)}\n` +
     `frame ${frameMs.toFixed(1)} ms\n` +
     `tick ${world.tick}  (${TICK_HZ} Hz)\n` +
-    `speed ${playerSpeed(world).toFixed(2)}\n` +
+    `speed ${playerSpeed(world).toFixed(2)}  along ${p.speed.toFixed(2)}\n` +
     `x ${p.x.toFixed(1)}  y ${p.y.toFixed(1)}  ${p.grounded ? "ground" : "air"}`;
 
   const trick = trickText(world);

@@ -1,5 +1,6 @@
 import {
   ACCEL,
+  AIR_CONTROL,
   AIR_DRAG,
   BAIL_TICKS,
   BRAKE,
@@ -10,6 +11,7 @@ import {
   GRAB_MIN_TICKS,
   GRAVITY,
   GREY_BOX_TRACK,
+  GROUND_DRAG,
   JUMP_BUFFER_TICKS,
   JUMP_IMPULSE,
   LAND_SQUASH_TICKS,
@@ -163,6 +165,21 @@ function startAirTricks(p: PlayerState, input: Input): void {
   setCombo(p);
 }
 
+function pushForce(input: Input, bail: number): number {
+  if (bail > 0) return 0;
+  let force = 0;
+  if (input.accel) force += ACCEL;
+  if (input.reverse) force -= ACCEL;
+  return force;
+}
+
+function applyBrake(speed: number, braking: boolean, strength: number): number {
+  if (!braking || speed === 0) return speed;
+  const drop = strength * SUB_DT;
+  if (Math.abs(speed) <= drop) return 0;
+  return speed - Math.sign(speed) * drop;
+}
+
 function substepGround(p: PlayerState, input: Input, track: Track): void {
   const ground = sampleGround(track, p.x);
   if (!ground) {
@@ -170,28 +187,26 @@ function substepGround(p: PlayerState, input: Input, track: Track): void {
     return;
   }
 
-  let drive = 0;
-  if (p.bail > 0) {
-    drive = 0;
-  } else if (input.accel) {
-    drive += ACCEL;
-  } else if (input.brake) {
-    drive -= BRAKE * (p.speed >= 0 ? 1 : -1);
-  }
-
+  const drive = pushForce(input, p.bail);
   const slope = -GRAVITY * ground.ty;
-  let friction = 0;
-  if (p.speed > 0.05) friction = ROLL_FRICTION;
-  else if (p.speed < -0.05) friction = -ROLL_FRICTION;
+  let accel = drive + slope;
+  accel -= GROUND_DRAG * p.speed * Math.abs(p.speed);
 
-  p.speed += (drive + slope - friction) * SUB_DT;
-  if (input.brake && !input.accel) {
-    if (p.speed > 0 && p.speed < 0.4) p.speed = 0;
-    if (p.speed < 0 && p.speed > -0.4) p.speed = 0;
+  const still = Math.abs(p.speed) < 0.04;
+  if (still && Math.abs(drive + slope) <= ROLL_FRICTION && !input.brake) {
+    p.speed = 0;
+  } else {
+    if (!still) accel -= ROLL_FRICTION * Math.sign(p.speed);
+    p.speed += accel * SUB_DT;
+    if (!input.accel && !input.reverse && !input.brake && Math.abs(drive + slope) <= ROLL_FRICTION) {
+      if (Math.abs(p.speed) < 0.04) p.speed = 0;
+    }
+    p.speed = applyBrake(p.speed, input.brake && p.bail === 0, BRAKE);
   }
-  p.speed = clamp(p.speed, -MAX_SPEED * 0.45, MAX_SPEED);
-  if (p.speed > 0.2) p.facing = 1;
-  if (p.speed < -0.2) p.facing = -1;
+
+  p.speed = clamp(p.speed, -MAX_SPEED, MAX_SPEED);
+  if (p.speed > 0.15) p.facing = 1;
+  if (p.speed < -0.15) p.facing = -1;
 
   const nx = p.x + ground.tx * p.speed * SUB_DT;
   const next = sampleGround(track, nx);
@@ -205,7 +220,7 @@ function substepGround(p: PlayerState, input: Input, track: Track): void {
   }
 
   const drop = ground.y - next.y;
-  if (drop > WALK_OFF_DROP && p.speed > 4 && next.ty < ground.ty - 0.15) {
+  if (drop > WALK_OFF_DROP && Math.abs(p.speed) > 4 && next.ty < ground.ty - 0.15) {
     p.vx = p.speed * ground.tx;
     p.vy = p.speed * ground.ty;
     p.x = nx;
@@ -219,18 +234,46 @@ function substepGround(p: PlayerState, input: Input, track: Track): void {
   p.vy = p.speed * next.ty;
 }
 
+function hitPlatformSide(p: PlayerState, prevX: number): void {
+  const dir = p.vx >= 0 ? 1 : -1;
+  p.x = prevX;
+  p.vx = -dir * Math.min(Math.abs(p.vx) * 0.35, 3.2);
+  p.speed = p.vx;
+  if (Math.abs(p.vx) > 0.15) p.facing = p.vx > 0 ? 1 : -1;
+}
+
 function substepAir(p: PlayerState, input: Input, track: Track): void {
+  const prevX = p.x;
+  const prevY = p.y;
   p.vy -= GRAVITY * SUB_DT;
-  if (input.accel) p.vx += ACCEL * 0.25 * SUB_DT;
-  if (input.brake) p.vx -= BRAKE * 0.2 * SUB_DT * (p.vx >= 0 ? 1 : -1);
-  p.vx *= 1 - AIR_DRAG * SUB_DT;
+  p.vx += pushForce(input, p.bail) * AIR_CONTROL * SUB_DT;
+  p.vx -= AIR_DRAG * p.vx * Math.abs(p.vx) * SUB_DT;
+  p.vx = applyBrake(p.vx, input.brake && p.bail === 0, BRAKE * 0.45);
   p.vx = clamp(p.vx, -MAX_SPEED, MAX_SPEED);
+  if (p.vx > 0.15) p.facing = 1;
+  if (p.vx < -0.15) p.facing = -1;
 
   p.x += p.vx * SUB_DT;
   p.y += p.vy * SUB_DT;
 
   const ground = sampleGround(track, p.x);
-  if (ground && p.vy <= 0 && p.y <= ground.y + RIDE_HEIGHT) {
+  if (!ground) return;
+
+  const top = ground.y + RIDE_HEIGHT;
+  const feet = p.y - RIDE_HEIGHT;
+  const prevFeet = prevY - RIDE_HEIGHT;
+  const prevGround = sampleGround(track, prevX);
+  const enteredFromGap = !prevGround;
+  const steepRise = !!prevGround && ground.y - prevGround.y > 0.45;
+  const hitSide = feet < ground.y - 0.04 && prevFeet < ground.y - 0.02 && (enteredFromGap || steepRise || prevFeet < ground.y);
+
+  if (hitSide) {
+    hitPlatformSide(p, prevX);
+    return;
+  }
+
+  const cameDownOntoTop = prevFeet >= ground.y - 0.08 && prevY >= top - 0.12;
+  if (p.vy <= 0 && cameDownOntoTop && p.y <= top) {
     land(p, ground.y, ground.tx, ground.ty);
   }
 }
@@ -298,7 +341,7 @@ export function stepWorld(world: World, input: Input, track: Track = GREY_BOX_TR
     return;
   }
 
-  if (!world.started && (input.accel || input.jumpPressed || input.brake)) {
+  if (!world.started && (input.accel || input.reverse || input.jumpPressed || input.brake)) {
     world.started = true;
   }
   if (world.started) world.runTicks += 1;
@@ -350,6 +393,6 @@ export function stepWorld(world: World, input: Input, track: Track = GREY_BOX_TR
 
 export function playerSpeed(world: World): number {
   const p = world.player;
-  if (p.grounded) return Math.abs(p.speed);
-  return Math.sqrt(p.vx * p.vx + p.vy * p.vy);
+  if (p.grounded) return p.speed;
+  return p.vx;
 }

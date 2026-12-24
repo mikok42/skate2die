@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 function scriptedInput(tick: number): Input {
   return {
     accel: tick < 220,
+    reverse: false,
     brake: tick >= 400 && tick < 430,
     jump: tick >= 180 && tick < 190,
     jumpPressed: tick === 180,

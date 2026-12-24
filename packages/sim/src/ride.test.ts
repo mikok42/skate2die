@@ -129,10 +129,111 @@ describe("ride", () => {
     expect(world.player.squash).toBeGreaterThan(0);
   });
 
+  it("builds speed gradually instead of snapping to top speed", () => {
+    const world = createWorld(1);
+    for (let i = 0; i < 20; i++) stepWorld(world, hold({ accel: true }));
+    const early = world.player.speed;
+    for (let i = 0; i < 160; i++) stepWorld(world, hold({ accel: true }));
+    expect(early).toBeGreaterThan(0.6);
+    expect(early).toBeLessThan(6);
+    expect(world.player.speed).toBeGreaterThan(early + 4);
+  });
+
+  it("coasting keeps momentum and only slows from friction and drag", () => {
+    const world = createWorld(1);
+    for (let i = 0; i < 140; i++) stepWorld(world, hold({ accel: true }));
+    const before = world.player.speed;
+    for (let i = 0; i < 24; i++) stepWorld(world, hold({}));
+    expect(world.player.speed).toBeGreaterThan(before * 0.7);
+    expect(world.player.speed).toBeLessThan(before);
+    expect(world.player.x).toBeGreaterThan(20);
+  });
+
+  it("A or Left pushes backward from a stop and flips facing", () => {
+    const world = createWorld(1);
+    const startX = world.player.x;
+    for (let i = 0; i < 80; i++) stepWorld(world, hold({ reverse: true }));
+    expect(world.player.x).toBeLessThan(startX - 1);
+    expect(world.player.speed).toBeLessThan(-2);
+    expect(world.player.facing).toBe(-1);
+  });
+
+  it("pushing the other way brakes before riding backward", () => {
+    const world = createWorld(1);
+    for (let i = 0; i < 100; i++) stepWorld(world, hold({ accel: true }));
+    const forward = world.player.speed;
+    for (let i = 0; i < 20; i++) stepWorld(world, hold({ reverse: true }));
+    expect(world.player.speed).toBeLessThan(forward - 1);
+    expect(world.player.speed).toBeGreaterThan(0);
+  });
+
+  it("S brakes to a stop without rolling backward", () => {
+    const world = createWorld(1);
+    for (let i = 0; i < 100; i++) stepWorld(world, hold({ accel: true }));
+    for (let i = 0; i < 80; i++) stepWorld(world, hold({ brake: true }));
+    expect(world.player.speed).toBeGreaterThanOrEqual(0);
+    expect(world.player.speed).toBeLessThan(0.2);
+  });
+
+  it("gravity speeds a coast downhill and slows a coast uphill", () => {
+    function coast(x: number, speed: number): number {
+      const world = createWorld(1);
+      const ground = sampleGround(GREY_BOX_TRACK, x);
+      world.player.x = x;
+      world.player.y = (ground?.y ?? 0) + 0.28;
+      world.player.speed = speed;
+      world.player.vx = speed;
+      for (let i = 0; i < 28; i++) stepWorld(world, hold({}));
+      return world.player.speed;
+    }
+    const downhill = coast(20, 8);
+    const uphill = coast(32, 8);
+    const flat = coast(8, 8);
+    expect(downhill).toBeGreaterThan(flat + 0.4);
+    expect(uphill).toBeLessThan(flat - 0.4);
+  });
+
+  it("a jump and landing keep most of the rolling speed", () => {
+    const world = createWorld(1);
+    for (let i = 0; i < 140; i++) stepWorld(world, hold({ accel: true }));
+    const before = world.player.speed;
+    stepWorld(world, hold({ accel: true, jump: true, jumpPressed: true }));
+    for (let i = 0; i < 6; i++) stepWorld(world, hold({}));
+    expect(world.player.grounded).toBe(false);
+    expect(world.player.vx).toBeGreaterThan(before * 0.9);
+    for (let i = 0; i < 70; i++) {
+      stepWorld(world, hold({}));
+      if (world.player.grounded) break;
+    }
+    expect(world.player.grounded).toBe(true);
+    expect(world.player.speed).toBeGreaterThan(before * 0.75);
+  });
+
+  it("flying into a platform side does not snap the rider on top", () => {
+    const world = createWorld(1);
+    world.player.x = 120.6;
+    world.player.y = 1.5;
+    world.player.vx = 14;
+    world.player.vy = -0.4;
+    world.player.speed = 14;
+    world.player.grounded = false;
+    world.started = true;
+    let bounced = false;
+    for (let i = 0; i < 20; i++) {
+      stepWorld(world, hold({}));
+      if (world.player.vx <= 0 && world.player.x < 122.3) bounced = true;
+      expect(world.player.grounded).toBe(false);
+      expect(world.player.y).toBeLessThan(2.7);
+      if (world.crashTicks > 0) break;
+    }
+    expect(bounced).toBe(true);
+    expect(world.player.x).toBeLessThan(122.4);
+  });
+
   it("track has a gap with no ground", () => {
     expect(sampleGround(GREY_BOX_TRACK, 73)).toBeNull();
     expect(sampleGround(GREY_BOX_TRACK, 116)).toBeNull();
     expect(sampleGround(GREY_BOX_TRACK, 10)).not.toBeNull();
-    expect(sampleGround(GREY_BOX_TRACK, 127)).not.toBeNull();
+    expect(sampleGround(GREY_BOX_TRACK, 123)).not.toBeNull();
   });
 });

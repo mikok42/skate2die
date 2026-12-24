@@ -4,10 +4,12 @@ export const SUBSTEPS = 2;
 export const SUB_DT = TICK_DT / SUBSTEPS;
 
 export const GRAVITY = 26;
-export const ACCEL = 18;
-export const BRAKE = 28;
-export const ROLL_FRICTION = 1.4;
-export const AIR_DRAG = 0.15;
+export const ACCEL = 8.5;
+export const BRAKE = 16;
+export const ROLL_FRICTION = 1.15;
+export const GROUND_DRAG = 0.022;
+export const AIR_DRAG = 0.0016;
+export const AIR_CONTROL = 0.22;
 export const MAX_SPEED = 18;
 export const RIDE_HEIGHT = 0.28;
 export const COYOTE_TICKS = 6;

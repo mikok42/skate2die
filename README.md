@@ -28,8 +28,9 @@ npm run typecheck
 
 | Action | Keys |
 | --- | --- |
-| Accelerate | D or Right |
-| Brake | A, Left, or S |
+| Push forward | D or Right |
+| Push back, or brake if rolling forward | A or Left |
+| Brake | S |
 | Ollie | Space |
 | Crouch | Hold Arrow Down on the ground |
 | Higher ollie | Release Arrow Down and press Space within about 50 ms (either order) |
