@@ -4,13 +4,13 @@ import { Game } from "./game.ts";
 import { Hud } from "./hud.ts";
 import { Menu } from "./menu/menu.ts";
 import { Music } from "./music/music.ts";
-import trackUrl from "./music/pure-raceway.ogg";
+import { PURE_RACEWAY } from "./music/pure-raceway.ts";
 import { Renderer } from "./render.ts";
 import { RideScreen } from "./ride-screen.ts";
 import { Settings, siteStorage } from "./settings.ts";
 
 const settings = new Settings(siteStorage());
-new Music(trackUrl, settings).startOnFirstAction(window);
+new Music(PURE_RACEWAY, settings).startOnFirstAction(window);
 
 const renderer = await Renderer.create(byId("game") as HTMLCanvasElement);
 const screen = new RideScreen(renderer, new Hud(document), settings.scoring);

@@ -2,21 +2,33 @@ import type { Settings } from "../settings.ts";
 
 const FADE_SECONDS = 0.05;
 
+/**
+ * An MP3, because every browser decodes it. MP3 decoders add a different bit of silence at the edges, so the file
+ * begins with the last `loopStart` seconds of the loop and ends with the first ones. The seam then falls inside the music.
+ */
+export type Track = {
+  readonly url: string;
+  readonly loopStart: number;
+  readonly loopSeconds: number;
+};
+
 /** Plays one track in a loop, as loud as the settings say. Loads it only when it is first needed. */
 export class Music {
-  readonly #url: string;
+  readonly #track: Track;
   readonly #settings: Settings;
 
-  constructor(url: string, settings: Settings) {
-    this.#url = url;
+  constructor(track: Track, settings: Settings) {
+    this.#track = track;
     this.#settings = settings;
   }
 
   /** Browsers allow sound only after the player clicks or presses a key. Some keys, such as Esc, do not count. */
   startOnFirstAction(target: Window): void {
     const waiting = new AbortController();
-    const start = (): void => {
-      if (!navigator.userActivation.isActive) return;
+    const start = (event: Event): void => {
+      // Older browsers cannot tell. A click always counts, also one made with Enter or Space.
+      const counts = navigator.userActivation?.isActive ?? event.type === "click";
+      if (!counts) return;
       waiting.abort();
       this.#start();
     };
@@ -49,11 +61,13 @@ export class Music {
 
   /** A decoded buffer loops without the gap an `<audio>` element leaves. */
   async #loop(context: AudioContext, output: AudioNode): Promise<void> {
-    const response = await fetch(this.#url);
+    const { url, loopStart, loopSeconds } = this.#track;
+    const response = await fetch(url);
     const buffer = await context.decodeAudioData(await response.arrayBuffer());
-    const source = new AudioBufferSourceNode(context, { buffer, loop: true });
+    const loopEnd = loopStart + loopSeconds;
+    const source = new AudioBufferSourceNode(context, { buffer, loop: true, loopStart, loopEnd });
     source.connect(output);
-    source.start();
+    source.start(0, loopStart);
   }
 }
 
