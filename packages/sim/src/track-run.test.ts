@@ -15,7 +15,7 @@ function gapSoon(x: number): boolean {
 function obstacleSoon(x: number): boolean {
   return OBSTACLES.some(({ frame, element }) => {
     const left = frame.x + element.shape.bounds.left;
-    return x > left - 6.2 && x < left - 4.4;
+    return x > left - 6.8 && x < left - 5.0;
   });
 }
 
