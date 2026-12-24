@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { EMPTY_INPUT, type Input } from "@skate2die/protocol";
-import { createWorld, playerSpeed, sampleGround, stepWorld } from "./index.ts";
-import { GREY_BOX_TRACK } from "@skate2die/content";
+import { createWorld, GREY_BOX_LEVEL, playerSpeed, sampleGround, stepWorld } from "./index.ts";
 
 function hold(partial: Partial<Input>): Input {
   return { ...EMPTY_INPUT, ...partial };
@@ -178,7 +177,7 @@ describe("ride", () => {
   it("gravity speeds a coast downhill and slows a coast uphill", () => {
     function coast(x: number, speed: number): number {
       const world = createWorld(1);
-      const ground = sampleGround(GREY_BOX_TRACK, x);
+      const ground = sampleGround(GREY_BOX_LEVEL, x);
       world.player.x = x;
       world.player.y = (ground?.y ?? 0) + 0.28;
       world.player.speed = speed;
@@ -231,9 +230,9 @@ describe("ride", () => {
   });
 
   it("track has a gap with no ground", () => {
-    expect(sampleGround(GREY_BOX_TRACK, 73)).toBeNull();
-    expect(sampleGround(GREY_BOX_TRACK, 116)).toBeNull();
-    expect(sampleGround(GREY_BOX_TRACK, 10)).not.toBeNull();
-    expect(sampleGround(GREY_BOX_TRACK, 123)).not.toBeNull();
+    expect(sampleGround(GREY_BOX_LEVEL, 73)).toBeNull();
+    expect(sampleGround(GREY_BOX_LEVEL, 116)).toBeNull();
+    expect(sampleGround(GREY_BOX_LEVEL, 10)).not.toBeNull();
+    expect(sampleGround(GREY_BOX_LEVEL, 123)).not.toBeNull();
   });
 });

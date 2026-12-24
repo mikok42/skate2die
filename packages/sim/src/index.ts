@@ -4,5 +4,23 @@ export { hashWorld } from "./hash.ts";
 export { sampleGround, trackBounds } from "./terrain.ts";
 export { prngNext } from "./prng.ts";
 export { lerp } from "./math.ts";
+export { BEHAVIOURS } from "./behaviours/index.ts";
+export { ELEMENTS } from "./elements/index.ts";
+export {
+  type BehaviourData,
+  type ElementData,
+  LEVEL_FORMAT,
+  LEVEL_ID,
+  type LevelData,
+} from "./level/format.ts";
+export { GREY_BOX_LEVEL } from "./level/grey-box.ts";
+export { Level } from "./level/level.ts";
+export { LevelError, parseLevel } from "./level/parse.ts";
+export type { ElementState, PlacedElement } from "./level/placed-element.ts";
+export { serializeLevel } from "./level/serialize.ts";
+export type { Brush } from "./scripting/brush.ts";
+export type { ElementClass } from "./scripting/element.ts";
+export { type AnyProps, defaultsOf, type Field, type Fields, type FieldValue } from "./scripting/fields.ts";
+export type { Bounds } from "./scripting/shape.ts";
 export type { World, PlayerState, TrickId } from "./types.ts";
 export type { GroundHit } from "./terrain.ts";

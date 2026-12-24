@@ -1,3 +1,5 @@
+import type { ElementState } from "./level/placed-element.ts";
+
 export type TrickId = "ollie" | "kickflip" | "grab";
 
 export type PlayerState = {
@@ -27,15 +29,19 @@ export type PlayerState = {
   combo: string;
 };
 
+/** Everything that changes during a ride. Plain JSON, so it can be stored, sent and restored. */
 export type World = {
   tick: number;
   seed: number;
   rng: number;
   player: PlayerState;
-  checkpoint: number;
+  /** Where the rider comes back after a crash. */
+  respawnX: number;
   runTicks: number;
   started: boolean;
   finished: boolean;
   finishTicks: number;
   crashTicks: number;
+  /** In the order of the level's elements. */
+  elements: ElementState[];
 };

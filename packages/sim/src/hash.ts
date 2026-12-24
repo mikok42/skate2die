@@ -34,6 +34,15 @@ function mixStr(hash: number, s: string): number {
   return h >>> 0;
 }
 
+type Data = number | boolean | string | readonly Data[] | { readonly [key: string]: Data };
+
+function mixData(hash: number, data: Data): number {
+  if (typeof data === "number") return mix(hash, data);
+  if (typeof data === "boolean") return mixInt(hash, data ? 1 : 0);
+  if (typeof data === "string") return mixStr(hash, data);
+  return Object.values(data).reduce<number>(mixData, hash);
+}
+
 export function hashWorld(world: World): string {
   let h = 2166136261;
   const p = world.player;
@@ -64,11 +73,12 @@ export function hashWorld(world: World): string {
   h = mixStr(h, p.lastTrick);
   h = mixInt(h, p.trickAge);
   h = mixStr(h, p.combo);
-  h = mixInt(h, world.checkpoint);
+  h = mix(h, world.respawnX);
   h = mixInt(h, world.runTicks);
   h = mixInt(h, world.started ? 1 : 0);
   h = mixInt(h, world.finished ? 1 : 0);
   h = mixInt(h, world.finishTicks);
   h = mixInt(h, world.crashTicks);
+  h = mixData(h, world.elements);
   return h.toString(16).padStart(8, "0");
 }

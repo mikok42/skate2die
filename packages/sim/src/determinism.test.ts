@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { EMPTY_INPUT, type Input } from "@skate2die/protocol";
 import { createWorld, hashWorld, stepWorld } from "./index.ts";
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { readdirSync, readFileSync } from "node:fs";
 
 function scriptedInput(tick: number): Input {
   return {
@@ -44,12 +43,16 @@ describe("determinism", () => {
     expect(hashWorld(a)).toBe(hashWorld(b));
   });
 
-  it("simulation sources do not call Date.now or Math.random", () => {
-    const dir = fileURLToPath(new URL(".", import.meta.url));
-    const files = ["step.ts", "world.ts", "hash.ts", "prng.ts", "terrain.ts", "math.ts", "index.ts"];
-    for (const file of files) {
-      const src = readFileSync(`${dir}${file}`, "utf8");
-      expect(src, file).not.toMatch(/Date\.now|Math\.random|performance\.now/);
+  it("simulation sources stay away from clocks, unseeded randomness, imprecise maths and the browser", () => {
+    const dir = new URL(".", import.meta.url);
+    const sources = readdirSync(dir, { recursive: true, encoding: "utf8" }).filter(
+      (file) => file.endsWith(".ts") && !file.endsWith(".test.ts"),
+    );
+    expect(sources).toContain("elements/crate.ts");
+    for (const file of sources) {
+      const code = readFileSync(new URL(file, dir), "utf8").replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, "");
+      expect(code, file).not.toMatch(/\bDate\b|\bperformance\b|\bdocument\b|\bwindow\b|pixi/);
+      expect(code, file).not.toMatch(/Math\.(random|sin|cos|tan|asin|acos|atan2?|exp|log|pow|hypot)\b/);
     }
   });
 });

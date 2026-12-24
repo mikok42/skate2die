@@ -12,6 +12,12 @@ export const AIR_DRAG = 0.0016;
 export const AIR_CONTROL = 0.22;
 export const MAX_SPEED = 18;
 export const RIDE_HEIGHT = 0.28;
+/** Half the width of the rider's hit box. */
+export const RIDER_HALF_WIDTH = 0.38;
+/** How far the hit box reaches above the rider's position. */
+export const RIDER_HEADROOM = 0.2;
+/** How deep the wheels may dip into an element before it counts as a touch. */
+export const RIDER_CLEARANCE = 0.08;
 export const COYOTE_TICKS = 6;
 export const JUMP_BUFFER_TICKS = 6;
 export const JUMP_IMPULSE = 8.2;

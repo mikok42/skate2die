@@ -35,7 +35,15 @@ const RECORDED = [
 ];
 
 const TICKS = 64 * 75;
-const STARTS = [3, 85, 145, 222, 305, 390];
+/** Starting points, each with the checkpoint a rider would have reached by then. */
+const STARTS = [
+  [3, 3],
+  [85, 80],
+  [145, 138],
+  [222, 216],
+  [305, 300],
+  [390, 388],
+] as const;
 const POP_GAPS = [108, 206, 276, 368];
 const OBSTACLES = [164, 182.2, 236, 250, 318, 330, 342.5];
 
@@ -101,9 +109,10 @@ function digest(hash: number, world: World): number {
   return h >>> 0;
 }
 
-function ride(seed: number, startX: number, sloppy = true): string {
+function ride(seed: number, startX: number, checkpoint: number, sloppy = true): string {
   const world = createWorld(seed);
   world.player.x = startX;
+  world.respawnX = checkpoint;
   const bot = new Bot(seed, sloppy);
   let hash = 2166136261;
   let crashes = 0;
@@ -118,7 +127,9 @@ function ride(seed: number, startX: number, sloppy = true): string {
 
 describe("grey-box course replays", () => {
   it("plays tick for tick like the recorded course", () => {
-    const sloppy = STARTS.flatMap((startX) => [101, 2002, 30003, 400004].map((seed) => ride(seed, startX)));
-    expect([ride(1, 3, false), ...sloppy]).toEqual(RECORDED);
+    const sloppy = STARTS.flatMap(([startX, checkpoint]) =>
+      [101, 2002, 30003, 400004].map((seed) => ride(seed, startX, checkpoint)),
+    );
+    expect([ride(1, 3, 3, false), ...sloppy]).toEqual(RECORDED);
   });
 });

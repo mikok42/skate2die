@@ -1,18 +1,22 @@
 import { describe, expect, it } from "vitest";
 import { EMPTY_INPUT, type Input } from "@skate2die/protocol";
-import { GREY_BOX_TRACK } from "@skate2die/content";
-import { createWorld, sampleGround, stepWorld } from "./index.ts";
+import { createWorld, GREY_BOX_LEVEL, sampleGround, stepWorld } from "./index.ts";
+
+const OBSTACLES = GREY_BOX_LEVEL.elements.filter(({ type }) => ["crate", "cone", "barrier"].includes(type));
 
 function hold(partial: Partial<Input>): Input {
   return { ...EMPTY_INPUT, ...partial };
 }
 
 function gapSoon(x: number): boolean {
-  return sampleGround(GREY_BOX_TRACK, x) !== null && sampleGround(GREY_BOX_TRACK, x + 1.15) === null;
+  return sampleGround(GREY_BOX_LEVEL, x) !== null && sampleGround(GREY_BOX_LEVEL, x + 1.15) === null;
 }
 
 function obstacleSoon(x: number): boolean {
-  return GREY_BOX_TRACK.obstacles.some((o) => x > o.x - 6.2 && x < o.x - 4.4);
+  return OBSTACLES.some(({ frame, element }) => {
+    const left = frame.x + element.shape.bounds.left;
+    return x > left - 6.2 && x < left - 4.4;
+  });
 }
 
 describe("long course", () => {
@@ -78,7 +82,7 @@ describe("long course", () => {
 
   it("crashing an obstacle respawns at the last checkpoint", () => {
     const world = createWorld(1);
-    world.checkpoint = 2;
+    world.respawnX = 138;
     world.player.x = 163.4;
     world.player.y = 0.88;
     world.player.speed = 10;
@@ -87,6 +91,6 @@ describe("long course", () => {
     expect(world.crashTicks).toBeGreaterThan(0);
     for (let i = 0; i < 40; i++) stepWorld(world, hold({}));
     expect(world.crashTicks).toBe(0);
-    expect(world.player.x).toBeCloseTo(GREY_BOX_TRACK.checkpoints[2]!, 1);
+    expect(world.player.x).toBeCloseTo(138, 1);
   });
 });

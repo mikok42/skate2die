@@ -5,12 +5,10 @@ import {
   BAIL_TICKS,
   BRAKE,
   COYOTE_TICKS,
-  CRASH_TICKS,
   CROUCH_RATE,
   FALL_Y,
   GRAB_MIN_TICKS,
   GRAVITY,
-  GREY_BOX_TRACK,
   GROUND_DRAG,
   JUMP_BUFFER_TICKS,
   JUMP_IMPULSE,
@@ -29,11 +27,14 @@ import {
   type Track,
 } from "@skate2die/content";
 import type { Input } from "@skate2die/protocol";
+import { GREY_BOX_LEVEL } from "./level/grey-box.ts";
+import type { Level } from "./level/level.ts";
 import { clamp, f } from "./math.ts";
 import { prngNext } from "./prng.ts";
+import { Rider } from "./scripting/rider.ts";
 import { sampleGround } from "./terrain.ts";
 import type { PlayerState, World } from "./types.ts";
-import { respawnAtCheckpoint } from "./world.ts";
+import { beginCrash, respawnAtCheckpoint } from "./world.ts";
 
 function quantizePlayer(p: PlayerState): void {
   p.x = f(p.x);
@@ -297,42 +298,28 @@ function fellInGap(p: PlayerState, track: Track): boolean {
   return rim !== null && p.y < rim - 1.35;
 }
 
-function hitsObstacle(p: PlayerState, track: Track): boolean {
-  const feet = p.y - RIDE_HEIGHT;
-  const left = p.x - 0.38;
-  const right = p.x + 0.38;
-  for (const o of track.obstacles) {
-    if (right < o.x || left > o.x + o.w) continue;
-    if (feet < o.y + o.h - 0.08 && p.y > o.y - 0.2) return true;
-  }
-  return false;
+function stepElements(world: World, level: Level): void {
+  const surroundings = {
+    rider: new Rider(world, level),
+    tick: world.tick,
+    random: () => nextRandom(world),
+  };
+  level.elements.forEach((element, i) => element.step(world.elements[i]!, surroundings));
 }
 
-function beginCrash(world: World): void {
-  if (world.crashTicks > 0 || world.finished) return;
-  world.crashTicks = CRASH_TICKS;
-  world.player.bail = CRASH_TICKS;
-  world.player.lastTrick = "CRASH";
-  world.player.trickAge = 0;
-  world.player.combo = "";
-  world.player.speed = 0;
-  world.player.vx = 0;
-  world.player.vy = 0;
+function nextRandom(world: World): number {
+  const { state, value } = prngNext(world.rng);
+  world.rng = state;
+  return value;
 }
 
-function updateCheckpoints(world: World, track: Track): void {
-  const x = world.player.x;
-  for (let i = world.checkpoint + 1; i < track.checkpoints.length; i++) {
-    if (x >= track.checkpoints[i]!) world.checkpoint = i;
-  }
-}
-
-export function stepWorld(world: World, input: Input, track: Track = GREY_BOX_TRACK): void {
+export function stepWorld(world: World, input: Input, level: Level = GREY_BOX_LEVEL): void {
   if (world.crashTicks > 0) {
+    stepElements(world, level);
     world.crashTicks -= 1;
     world.tick += 1;
     if (world.started && !world.finished) world.runTicks += 1;
-    if (world.crashTicks === 0) respawnAtCheckpoint(world, track);
+    if (world.crashTicks === 0) respawnAtCheckpoint(world, level);
     return;
   }
 
@@ -347,7 +334,7 @@ export function stepWorld(world: World, input: Input, track: Track = GREY_BOX_TR
   if (world.started) world.runTicks += 1;
 
   const p = world.player;
-  const ground = sampleGround(track, p.x);
+  const ground = sampleGround(level, p.x);
 
   if (p.trickAge < 1000) p.trickAge += 1;
   if (p.bail > 0) p.bail -= 1;
@@ -362,12 +349,12 @@ export function stepWorld(world: World, input: Input, track: Track = GREY_BOX_TR
   startAirTricks(p, input);
 
   for (let i = 0; i < SUBSTEPS; i++) {
-    if (p.grounded) substepGround(p, input, track);
-    else substepAir(p, input, track);
+    if (p.grounded) substepGround(p, input, level);
+    else substepAir(p, input, level);
   }
 
   if (p.grounded) {
-    const g = sampleGround(track, p.x);
+    const g = sampleGround(level, p.x);
     if (g) {
       p.y = g.y + RIDE_HEIGHT;
       p.vx = p.speed * g.tx;
@@ -375,18 +362,10 @@ export function stepWorld(world: World, input: Input, track: Track = GREY_BOX_TR
     }
   }
 
-  if (hitsObstacle(world.player, track) || fellInGap(world.player, track)) {
-    beginCrash(world);
-  } else {
-    updateCheckpoints(world, track);
-    if (world.player.x >= track.finishX) {
-      world.finished = true;
-      world.finishTicks = world.runTicks;
-    }
-  }
+  if (fellInGap(world.player, level)) beginCrash(world);
+  stepElements(world, level);
 
-  const rng = prngNext(world.rng);
-  world.rng = rng.state;
+  nextRandom(world);
   world.tick += 1;
   quantizePlayer(world.player);
 }

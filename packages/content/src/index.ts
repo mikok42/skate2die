@@ -1,4 +1,5 @@
-export { GREY_BOX_TRACK, type Obstacle, type Point, type Track } from "./track.ts";
+export { default as GREY_BOX_LEVEL_FILE } from "./levels/grey-box-2.json" with { type: "json" };
+export type { Point, Track } from "./track.ts";
 export {
   TICK_HZ,
   TICK_DT,
@@ -13,6 +14,9 @@ export {
   AIR_CONTROL,
   MAX_SPEED,
   RIDE_HEIGHT,
+  RIDER_HALF_WIDTH,
+  RIDER_HEADROOM,
+  RIDER_CLEARANCE,
   COYOTE_TICKS,
   JUMP_BUFFER_TICKS,
   JUMP_IMPULSE,
