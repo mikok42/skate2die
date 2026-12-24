@@ -12,6 +12,21 @@ describe("input buffer", () => {
     expect(input.jump).toBe(true);
   });
 
+  it("keeps jump held across ticks while Space stays down", () => {
+    const buf = new InputBuffer();
+    buf.sample(0);
+    buf.push("jump", true, 4);
+    const first = buf.sample(16);
+    expect(first.jump).toBe(true);
+    expect(first.jumpPressed).toBe(true);
+    const second = buf.sample(32);
+    expect(second.jump).toBe(true);
+    expect(second.jumpPressed).toBe(false);
+    buf.push("jump", false, 40);
+    const third = buf.sample(48);
+    expect(third.jump).toBe(false);
+  });
+
   it("does not lose Arrow Up tap between ticks", () => {
     const buf = new InputBuffer();
     buf.sample(0);

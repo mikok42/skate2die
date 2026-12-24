@@ -29,6 +29,24 @@ describe("ride", () => {
     expect(world.player.combo).toContain("OLLIE");
   });
 
+  it("holding Space reaches a higher ollie than a short tap", () => {
+    function peak(holdTicks: number): number {
+      const world = createWorld(1);
+      for (let i = 0; i < 20; i++) stepWorld(world, hold({ accel: true }));
+      let maxY = world.player.y;
+      stepWorld(world, hold({ accel: true, jump: true, jumpPressed: true }));
+      maxY = Math.max(maxY, world.player.y);
+      for (let i = 0; i < 80; i++) {
+        stepWorld(world, hold({ accel: true, jump: i < holdTicks }));
+        if (world.player.y > maxY) maxY = world.player.y;
+        if (world.player.grounded && i > 2) break;
+      }
+      return maxY;
+    }
+    expect(peak(0)).toBeGreaterThan(5.5);
+    expect(peak(14)).toBeGreaterThan(peak(0) + 0.45);
+  });
+
   it("kickflip starts in the air only with Space plus Arrow Up", () => {
     const world = createWorld(1);
     for (let i = 0; i < 40; i++) stepWorld(world, hold({ accel: true }));
@@ -82,6 +100,22 @@ describe("ride", () => {
     }
     expect(popped.player.y).toBeGreaterThan(normal.player.y + 0.15);
     expect(popped.player.popped).toBe(true);
+  });
+
+  it("crouch-timed pop still beats a normal ollie after a short tap", () => {
+    function peak(pop: boolean): number {
+      const world = createWorld(1);
+      for (let i = 0; i < 20; i++) stepWorld(world, hold({ accel: true }));
+      let maxY = world.player.y;
+      stepWorld(world, hold({ accel: true, jump: true, jumpPressed: true, pop }));
+      for (let i = 0; i < 80; i++) {
+        stepWorld(world, hold({ accel: true }));
+        if (world.player.y > maxY) maxY = world.player.y;
+        if (world.player.grounded && i > 2) break;
+      }
+      return maxY;
+    }
+    expect(peak(true)).toBeGreaterThan(peak(false) + 0.2);
   });
 
   it("landing starts a squash timer", () => {

@@ -10,7 +10,14 @@ npm install
 npm run dev
 ```
 
-Open [http://127.0.0.1:5173](http://127.0.0.1:5173).
+Open [http://127.0.0.1:5173](http://127.0.0.1:5173) or [http://localhost:5173](http://localhost:5173).
+
+To keep the server running after the terminal closes:
+
+```bash
+cd ~/Projects/Skate2Die
+nohup npm run dev > dev-server.log 2>&1 &
+```
 
 ```bash
 npm test
@@ -23,7 +30,7 @@ npm run typecheck
 | --- | --- |
 | Accelerate | D or Right |
 | Brake | A, Left, or S |
-| Ollie (hold for height) | Space |
+| Ollie | Space: jumps immediately. Hold for a higher ollie, tap for a short hop |
 | Crouch | Hold Arrow Down on the ground |
 | Higher ollie | Release Arrow Down and press Space within about 50 ms (either order) |
 | Kickflip | Space + Arrow Up while airborne |

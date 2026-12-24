@@ -11,6 +11,7 @@ export type PlayerState = {
   jumpBuffer: number;
   jumpHold: number;
   jumping: boolean;
+  jumpCut: boolean;
   kickflip: number;
   grabTicks: number;
   grabbing: boolean;

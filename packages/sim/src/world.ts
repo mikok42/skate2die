@@ -17,6 +17,7 @@ export function createPlayer(track: Track = GREY_BOX_TRACK): PlayerState {
     jumpBuffer: 0,
     jumpHold: 0,
     jumping: false,
+    jumpCut: false,
     kickflip: 0,
     grabTicks: 0,
     grabbing: false,
