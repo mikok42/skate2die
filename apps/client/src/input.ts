@@ -32,26 +32,27 @@ export class InputBuffer {
     this.events.push({ action, down, t });
   }
 
-  bind(target: Window): void {
+  /** Listens until `signal` aborts. */
+  bind(target: Window, signal?: AbortSignal): void {
     target.addEventListener("keydown", (e) => {
       const action = KEY_MAP[e.code];
       if (!action) return;
       e.preventDefault();
       if (e.repeat) return;
       this.push(action, true, e.timeStamp);
-    });
+    }, { signal });
     target.addEventListener("keyup", (e) => {
       const action = KEY_MAP[e.code];
       if (!action) return;
       e.preventDefault();
       this.push(action, false, e.timeStamp);
-    });
+    }, { signal });
     target.addEventListener("blur", () => {
       const t = performance.now();
       for (const action of [...this.held]) {
         this.push(action, false, t);
       }
-    });
+    }, { signal });
   }
 
   /**
