@@ -43,7 +43,7 @@ npm run typecheck
 | Scoring model: Variety, Chain, Pairs | 1, 2, 3. Starts a new run |
 | Pause, or back to the ride | Esc |
 
-An arrow already held at take-off does nothing in the air until it is pressed again. A grab, a flip and a shove-it can run at the same time; the game marks the overlap with a star and it scores 1.5 times as much. A trick that is not finished before landing scores nothing and does not crash the rider or drop the rest of the combo. A kickflip that is not finished before landing is a bail.
+An arrow already held at take-off does nothing in the air until it is pressed again. A grab, a flip and a shove-it can run at the same time; the game marks the overlap with a star and it scores 1.5 times as much. Variety is the default scoring: the tricks of one flight are summed, multiplied by how many different tricks they are, then multiplied by the streak. The streak counts cleanly landed kickflips, heelflips, shove-its and grabs. Its multiplier is 1 + 0.25 × (streak − 1), capped at ×4. A plain ollie still adds 10 outside that multiplier and does not keep the streak alive. The same trick again in the streak is worth half, then a quarter, and so on. The streak ends on a crash, on a trick that is not finished at landing, and after 4 seconds without a trick. A crash loses the points of that flight. A failed trick still banks the finished tricks of the flight, then the streak ends. Points already banked stay. A trick that is not finished before landing scores nothing. An unfinished heelflip, shove-it or grab does not crash the rider. A kickflip that is not finished before landing is a bail.
 
 The grey-box course has kickers, drops, crouch-pop gaps, narrow landings, and crates, cones, and barriers. Hitting an obstacle or falling into a gap is a short crash, then respawn at the last checkpoint flag. The finish line stops the run timer.
 
@@ -53,7 +53,7 @@ Debug overlay: fps, frame time, tick, speed.
 
 The game opens with a menu: Play, Options and, on the dev server only, Level editor. Esc during a ride pauses it and offers Resume, Restart, Options and Main menu. The arrow keys choose, Enter or Space selects, Esc goes back. The mouse works everywhere.
 
-Options hold the music, its volume and the scoring model, and are stored in the browser. Another scoring model chosen during a pause starts a new run. To add one, add a `Setting` to `Settings` in `apps/client/src/settings.ts` and a row to `apps/client/src/menu/options-page.ts`.
+Options hold the music, its volume and the scoring model, and are stored in the browser. The ride starts on Variety, even if an older scoring choice is still saved. Another scoring model chosen during a pause starts a new run. To add one, add a `Setting` to `Settings` in `apps/client/src/settings.ts` and a row to `apps/client/src/menu/options-page.ts`.
 
 ## Level editor
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { EMPTY_INPUT, type Input } from "@skate2die/protocol";
-import { cloneWorld, comboLabel, createWorld, hashWorld, pendingScore, stepWorld, type World } from "./index.ts";
+import { cloneWorld, comboLabel, createWorld, hashWorld, pendingScore, stepWorld, streakMultiplier, type World } from "./index.ts";
 import { ChainModel } from "./scoring/chain-model.ts";
 import { channelTrick } from "./scoring/combo.ts";
 import { PairModel } from "./scoring/pair-model.ts";
@@ -120,7 +120,7 @@ describe("combo rules", () => {
     ["heelflip", { left: true, leftPressed: true }, {}],
     ["shove-it", { right: true, rightPressed: true }, {}],
     ["grab", { grab: true, grabPressed: true }, { grab: true }],
-  ] as const)("an unfinished %s scores nothing and keeps the rest of the combo", (id, press, keep) => {
+  ] as const)("an unfinished %s scores nothing and ends the streak", (id, press, keep) => {
     const world = createWorld(1);
     ride(world, 30);
     jump(world, true);
@@ -138,9 +138,10 @@ describe("combo rules", () => {
     const speed = world.player.vx;
     landHolding(world, keep);
     expect(world.crashTicks).toBe(0);
-    expect(world.score.entries.map((entry) => entry.id)).toEqual([kept]);
-    expect(pendingScore(world.score).total).toBe(kept === "shove-it" ? 90 : 110);
-    expect(world.score.comboLeft).toBe(64);
+    expect(world.score.entries).toEqual([]);
+    expect(world.score.total).toBe(kept === "shove-it" ? 90 : 110);
+    expect(world.score.streak).toBe(0);
+    expect(world.score.flash === "streak" || world.score.flash === "banked").toBe(true);
     if (id === "kickflip") {
       expect(world.player.bail).toBe(28);
       expect(world.player.lastTrick).toBe("BAIL");
@@ -158,7 +159,8 @@ describe("combo rules", () => {
     jump(world);
     expect(pendingScore(world.score).total).toBe(10);
     land(world);
-    expect(world.score.comboLeft).toBe(64);
+    expect(world.score.total).toBe(10);
+    expect(world.score.streak).toBe(0);
   });
 
   it("points stay pending until a clean landing, and a crash loses them", () => {
@@ -177,7 +179,7 @@ describe("combo rules", () => {
     expect(world.score.flash).toBe("lost");
   });
 
-  it("the combo stays alive for 64 ground ticks, then banks rounded", () => {
+  it("a clean landing banks the flight at once", () => {
     const world = createWorld(1, undefined, "pairs");
     ride(world, 30);
     jump(world, true);
@@ -188,27 +190,25 @@ describe("combo rules", () => {
     stepWorld(world, hold({ grab: true, grabPressed: true }));
     ride(world, 12, { grab: true });
     stepWorld(world, hold({}));
-    land(world);
     const pending = pendingScore(world.score).total;
     expect(pending).toBeGreaterThan(400);
-    expect(world.score.total).toBe(0);
-    ride(world, 63, {});
-    expect(world.score.total).toBe(0);
-    expect(world.score.comboLeft).toBe(1);
-    stepWorld(world, hold({}));
+    land(world);
     expect(world.score.total).toBe(Math.round(pending));
     expect(world.score.flash).toBe("banked");
+    expect(world.score.streak).toBe(3);
   });
 
-  it("a jump inside the window continues the same combo", () => {
+  it("a later ollie banks on its own and does not add to the streak", () => {
     const world = createWorld(1);
     ride(world, 30);
     jump(world);
     land(world);
+    expect(world.score.total).toBe(10);
     ride(world, 10, {});
     jump(world);
-    expect(world.score.pendingOllie).toBe(20);
-    expect(world.score.comboLeft).toBe(0);
+    land(world);
+    expect(world.score.total).toBe(20);
+    expect(world.score.streak).toBe(0);
   });
 
   it("snapshot and restore keep the score", () => {
@@ -252,11 +252,13 @@ describe("overlaps", () => {
     expect(world.player.grabPose).toBeGreaterThan(0);
     expect(world.score.poseGrab).toBeGreaterThan(0);
     stepWorld(world, hold({}));
-    land(world);
     const values = Object.fromEntries(world.score.entries.map((entry) => [entry.id, entry.value]));
     expect(values.grab).toBe(75);
     expect(values.kickflip).toBe(150);
-    expect(pendingScore(world.score).total).toBe(460);
+    expect(pendingScore(world.score).total).toBe(572.5);
+    land(world);
+    expect(world.score.total).toBe(573);
+    expect(world.score.streak).toBe(2);
   });
 
   it("the same two tricks done separately score 300 plus the ollie", () => {
@@ -269,8 +271,8 @@ describe("overlaps", () => {
     stepWorld(world, hold({ up: true, upPressed: true }));
     ride(world, 18, {});
     land(world);
-    expect(world.score.entries.map((entry) => entry.value).sort((a, b) => a - b)).toEqual([50, 100]);
-    expect(pendingScore(world.score).total).toBe(310);
+    expect(world.score.total).toBe(385);
+    expect(world.score.streak).toBe(2);
   });
 
   it("kickflip and shove-it spin together and blend both poses", () => {
@@ -319,7 +321,115 @@ describe("overlaps", () => {
     stepWorld(world, hold({}));
     expect(world.score.entries.map((entry) => entry.id)).toEqual(["kickflip", "grab"]);
     // grab started first: 75 + 150 * 1.5 = 300, plus ollie 10
-    expect(pendingScore(world.score).total).toBe(310);
+    expect(pendingScore(world.score).total).toBe(385);
+  });
+});
+
+describe("streak", () => {
+  function kickflip(world: World): void {
+    jump(world, true);
+    stepWorld(world, hold({ up: true, upPressed: true }));
+    ride(world, 18, {});
+    land(world);
+  }
+
+  function shove(world: World): void {
+    jump(world, true);
+    stepWorld(world, hold({ right: true, rightPressed: true }));
+    ride(world, 14, {});
+    land(world);
+  }
+
+  it("grows by a quarter for each extra clean trick", () => {
+    const world = createWorld(1);
+    ride(world, 30);
+    kickflip(world);
+    expect(world.score.streak).toBe(1);
+    expect(world.score.total).toBe(110);
+    shove(world);
+    expect(world.score.streak).toBe(2);
+    expect(world.score.total).toBe(110 + Math.round(80 * 1.25 + 10));
+  });
+
+  it("caps the multiplier at 4", () => {
+    expect(streakMultiplier(1)).toBe(1);
+    expect(streakMultiplier(2)).toBe(1.25);
+    expect(streakMultiplier(5)).toBe(2);
+    expect(streakMultiplier(13)).toBe(4);
+    expect(streakMultiplier(20)).toBe(4);
+  });
+
+  it("ends on a crash and keeps points already banked", () => {
+    const world = createWorld(1);
+    ride(world, 30);
+    kickflip(world);
+    const banked = world.score.total;
+    jump(world, true);
+    stepWorld(world, hold({ up: true, upPressed: true }));
+    ride(world, 18, {});
+    world.player.y = -8;
+    stepWorld(world, hold({}));
+    expect(world.crashTicks).toBeGreaterThan(0);
+    expect(world.score.total).toBe(banked);
+    expect(world.score.streak).toBe(0);
+    expect(world.score.flash).toBe("lost");
+  });
+
+  it("ends on a failed trick after banking the finished ones", () => {
+    const world = createWorld(1);
+    ride(world, 30);
+    kickflip(world);
+    const banked = world.score.total;
+    jump(world, true);
+    stepWorld(world, hold({ right: true, rightPressed: true }));
+    ride(world, 14, {});
+    while (!world.player.grounded && world.player.vy > -8) stepWorld(world, hold({}));
+    stepWorld(world, hold({ up: true, upPressed: true }));
+    land(world);
+    expect(world.player.bail).toBe(28);
+    expect(world.score.total).toBe(banked + Math.round(80 * 1.25 + 10));
+    expect(world.score.streak).toBe(0);
+  });
+
+  it("ends after 4 s without a trick, and not one tick sooner", () => {
+    const world = createWorld(1);
+    ride(world, 30);
+    jump(world, true);
+    stepWorld(world, hold({ up: true, upPressed: true }));
+    for (let i = 0; i < 24 && world.score.streakLeft !== 256; i++) stepWorld(world, hold({}));
+    expect(world.score.streakLeft).toBe(256);
+    land(world);
+    expect(world.score.streak).toBe(1);
+    const left = world.score.streakLeft;
+    ride(world, left - 1, {});
+    expect(world.score.streak).toBe(1);
+    expect(world.score.streakLeft).toBe(1);
+    stepWorld(world, hold({}));
+    expect(world.score.streak).toBe(0);
+    expect(world.score.flash).toBe("streak");
+  });
+
+  it("counts a repeated trick over the whole streak", () => {
+    const world = createWorld(1);
+    ride(world, 30);
+    kickflip(world);
+    expect(world.score.total).toBe(110);
+    kickflip(world);
+    expect(world.score.streak).toBe(2);
+    expect(world.score.total).toBe(110 + Math.round(50 * 1.25 + 10));
+  });
+
+  it("an ollie does not refresh the 4 s timer", () => {
+    const world = createWorld(1);
+    ride(world, 30);
+    kickflip(world);
+    ride(world, 40, {});
+    const left = world.score.streakLeft;
+    jump(world);
+    land(world);
+    expect(world.score.streak).toBe(1);
+    expect(world.score.streakLeft).toBeLessThan(left);
+    expect(world.score.streakLeft).toBeLessThan(256);
   });
 });
 

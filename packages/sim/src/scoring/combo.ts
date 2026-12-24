@@ -1,8 +1,9 @@
 import type { Input } from "@skate2die/protocol";
 import { scoreModel, type ScoreModelId } from "./models.ts";
+import { STREAK_WINDOW_TICKS, streakMultiplier } from "./streak.ts";
 import { trickById, type TrickChannel, type TrickId } from "./tricks.ts";
 
-export const COMBO_WINDOW_TICKS = 64;
+export { STREAK_CAP, STREAK_STEP, STREAK_WINDOW_TICKS, streakMultiplier } from "./streak.ts";
 export const OLLIE_POINTS = 10;
 export const TRICK_BUFFER_TICKS = 6;
 export const OVERLAP_SCALE = 1.5;
@@ -37,8 +38,9 @@ export type ScoreState = {
   channels: Record<TrickChannel, ChannelRun>;
   flightTick: number;
   locked: Record<ArrowName, boolean>;
-  comboLeft: number;
-  flash: "banked" | "lost" | "";
+  streak: number;
+  streakLeft: number;
+  flash: "banked" | "lost" | "streak" | "";
   flashTicks: number;
   flashAmount: number;
   poseFlip: number;
@@ -56,7 +58,8 @@ export function createScore(model: ScoreModelId = "variety"): ScoreState {
     channels: emptyChannels(),
     flightTick: 0,
     locked: { up: false, down: false, left: false, right: false },
-    comboLeft: 0,
+    streak: 0,
+    streakLeft: 0,
     flash: "",
     flashTicks: 0,
     flashAmount: 0,
@@ -80,14 +83,25 @@ export function cloneScore(score: ScoreState): ScoreState {
   };
 }
 
-export function pendingScore(score: ScoreState): { total: number; multiplier: number; bonus: number; tricks: number } {
+export function pendingScore(score: ScoreState): {
+  total: number;
+  multiplier: number;
+  bonus: number;
+  tricks: number;
+  streak: number;
+  streakMultiplier: number;
+} {
   const ordered = [...score.entries].sort((a, b) => a.startTick - b.startTick);
   const breakdown = scoreModel(score.model).score(ordered);
+  const streak = score.streak + score.entries.length;
+  const streakScale = streakMultiplier(streak);
   return {
     tricks: breakdown.tricks,
     multiplier: breakdown.multiplier,
     bonus: breakdown.bonus,
-    total: breakdown.total + score.pendingOllie,
+    streak,
+    streakMultiplier: streakScale,
+    total: breakdown.total * streakScale + score.pendingOllie,
   };
 }
 
@@ -101,7 +115,6 @@ export function noteTakeoff(score: ScoreState, input: Input, ollie: boolean): vo
   score.channels = emptyChannels();
   score.flightTick = 0;
   if (ollie) score.pendingOllie += OLLIE_POINTS;
-  score.comboLeft = 0;
   clearPose(score);
 }
 
@@ -134,6 +147,7 @@ export function unfinishedLandingBails(score: ScoreState): boolean {
 }
 
 export function landCombo(score: ScoreState): void {
+  const failed = unfinishedAtTouchdown(score);
   for (const channel of CHANNELS) {
     const run = score.channels[channel];
     if (!run.id) continue;
@@ -142,39 +156,38 @@ export function landCombo(score: ScoreState): void {
     score.channels[channel] = emptyRun();
   }
   clearPose(score);
-  if (score.entries.length > 0 || score.pendingOllie > 0) score.comboLeft = COMBO_WINDOW_TICKS;
+  const gained = score.entries.length;
+  bank(score);
+  if (gained > 0) score.streak += gained;
+  if (failed) endStreak(score);
 }
 
-export function tickGroundCombo(score: ScoreState): void {
+/** Counts the 4 s gap and the flash. A trick still in the air holds the timer. */
+export function tickScore(score: ScoreState): void {
   if (score.flashTicks > 0) score.flashTicks -= 1;
-  if (score.comboLeft <= 0) return;
-  score.comboLeft -= 1;
-  if (score.comboLeft === 0) bank(score);
+  if (score.streakLeft <= 0 || trickInProgress(score)) return;
+  score.streakLeft -= 1;
+  if (score.streakLeft === 0) endStreak(score);
 }
 
 export function loseCombo(score: ScoreState): void {
   const lost = pendingScore(score).total;
+  const hadStreak = score.streak > 0 || score.entries.length > 0 || score.streakLeft > 0;
   score.entries = [];
-  score.repeats = {};
   score.pendingOllie = 0;
   score.channels = emptyChannels();
-  score.comboLeft = 0;
   clearPose(score);
   if (lost > 0) showFlash(score, "lost", lost);
+  if (hadStreak) endStreak(score);
 }
 
 export function bank(score: ScoreState): void {
   const pending = pendingScore(score).total;
-  if (pending <= 0) {
-    score.comboLeft = 0;
-    return;
-  }
+  if (pending <= 0) return;
   const amount = Math.round(pending);
   score.total += amount;
   score.entries = [];
-  score.repeats = {};
   score.pendingOllie = 0;
-  score.comboLeft = 0;
   showFlash(score, "banked", amount);
 }
 
@@ -277,6 +290,29 @@ function award(score: ScoreState, run: ChannelRun): void {
     overlapped: run.overlapped,
   });
   score.repeats[run.id] = seen + 1;
+  score.streakLeft = STREAK_WINDOW_TICKS;
+}
+
+function unfinishedAtTouchdown(score: ScoreState): boolean {
+  for (const channel of CHANNELS) {
+    const run = score.channels[channel];
+    if (!run.id) continue;
+    const trick = trickById(run.id);
+    if (!trick.held || run.tick < trick.duration) return true;
+  }
+  return false;
+}
+
+function trickInProgress(score: ScoreState): boolean {
+  return CHANNELS.some((channel) => score.channels[channel].id !== null);
+}
+
+function endStreak(score: ScoreState): void {
+  const had = score.streak > 0 || score.streakLeft > 0;
+  score.streak = 0;
+  score.streakLeft = 0;
+  score.repeats = {};
+  if (had && score.flash !== "lost") showFlash(score, "streak", 0);
 }
 
 function blendPoses(score: ScoreState): void {
@@ -310,7 +346,7 @@ function clearPose(score: ScoreState): void {
   score.poseGrab = 0;
 }
 
-function showFlash(score: ScoreState, flash: "banked" | "lost", amount: number): void {
+function showFlash(score: ScoreState, flash: "banked" | "lost" | "streak", amount: number): void {
   score.flash = flash;
   score.flashTicks = FLASH_TICKS;
   score.flashAmount = amount;

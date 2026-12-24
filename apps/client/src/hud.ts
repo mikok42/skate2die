@@ -1,5 +1,5 @@
 import { TICK_HZ } from "@skate2die/content";
-import { comboLabel, pendingScore, playerSpeed, scoreModel, type World } from "@skate2die/sim";
+import { comboLabel, pendingScore, playerSpeed, scoreModel, STREAK_WINDOW_TICKS, type World } from "@skate2die/sim";
 
 export type FrameStats = { fps: number; frameMs: number };
 
@@ -36,7 +36,7 @@ export class Hud {
 
     this.#score.textContent = scoreText(world);
     this.#score.classList.toggle("banked", world.score.flash === "banked" && world.score.flashTicks > 0);
-    this.#score.classList.toggle("lost", world.score.flash === "lost" && world.score.flashTicks > 0);
+    this.#score.classList.toggle("lost", (world.score.flash === "lost" || world.score.flash === "streak") && world.score.flashTicks > 0);
   }
 }
 
@@ -69,10 +69,21 @@ function scoreText(world: World): string {
           : "chain";
     lines.push(`pending ${pending.total.toFixed(1)}  ${extra}`);
   }
-  if (score.comboLeft > 0) lines.push(`combo ${(score.comboLeft / 64).toFixed(2)} s`);
+  const streak = pending.streak;
+  if (streak > 0) {
+    lines.push(`streak ${streak}  ×${pending.streakMultiplier.toFixed(2)}`);
+    lines.push(streakBar(score.streakLeft));
+  }
   if (score.flashTicks > 0 && score.flash === "banked") lines.push(`BANKED ${score.flashAmount}`);
   if (score.flashTicks > 0 && score.flash === "lost") lines.push(`LOST ${score.flashAmount.toFixed(1)}`);
+  if (score.flashTicks > 0 && score.flash === "streak") lines.push("STREAK LOST");
   return lines.join("\n");
+}
+
+function streakBar(left: number): string {
+  const width = 8;
+  const filled = Math.max(0, Math.min(width, Math.round((left / STREAK_WINDOW_TICKS) * width)));
+  return `${"█".repeat(filled)}${"░".repeat(width - filled)} ${(left / 64).toFixed(2)} s`;
 }
 
 function trickText(w: World): { text: string; bail: boolean } {

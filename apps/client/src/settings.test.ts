@@ -29,6 +29,11 @@ describe("settings", () => {
     expect(after.scoring.value).toBe("pairs");
   });
 
+  it("starts on Variety even when an older scoring choice is saved", () => {
+    const settings = new Settings(storage({ "skate2die.scoring": '"pairs"' }));
+    expect(settings.scoring.value).toBe("variety");
+  });
+
   it("ignore stored values that make no sense", () => {
     const settings = new Settings(
       storage({ "skate2die.music": "{broken", "skate2die.music-volume": "900", "skate2die.scoring": '"dice"' }),

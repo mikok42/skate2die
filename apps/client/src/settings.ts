@@ -42,7 +42,8 @@ export class Settings {
   constructor(storage: SettingStorage | null) {
     this.music = new Setting(storage, "music", true);
     this.musicVolume = new Setting(storage, "music-volume", 60, (volume) => volume >= 0 && volume <= 100);
-    this.scoring = new Setting<ScoreModelId>(storage, "scoring", "variety", (id) => scoreModels().some((model) => model.id === id));
+    // A new key, so an older saved Chain or Pairs choice does not override Variety.
+    this.scoring = new Setting<ScoreModelId>(storage, "scoring-v2", "variety", (id) => scoreModels().some((model) => model.id === id));
   }
 }
 

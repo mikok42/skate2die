@@ -34,7 +34,7 @@ import { prngNext } from "./prng.ts";
 import { Rider } from "./scripting/rider.ts";
 import { sampleGround, trackBounds } from "./terrain.ts";
 import type { PlayerState, World } from "./types.ts";
-import { bank, comboLabel, landCombo, loseCombo, noteTakeoff, tickAirTricks, tickGroundCombo, unfinishedLandingBails } from "./scoring/combo.ts";
+import { bank, comboLabel, landCombo, loseCombo, noteTakeoff, tickAirTricks, tickScore, unfinishedLandingBails } from "./scoring/combo.ts";
 import { beginCrash, respawnAtCheckpoint } from "./world.ts";
 
 function quantizePlayer(p: PlayerState): void {
@@ -356,6 +356,7 @@ export function stepWorld(world: World, input: Input, level: Level = GREY_BOX_LE
 
   const wasGrounded = p.grounded;
   let tookOff = false;
+  tickScore(world.score);
   updateCrouch(p, input);
   tryJump(p, input, ground);
   if (wasGrounded && !p.grounded) {
@@ -382,7 +383,6 @@ export function stepWorld(world: World, input: Input, level: Level = GREY_BOX_LE
 
   if (!tookOff && wasGrounded && !p.grounded) noteTakeoff(world.score, input, p.jumping);
   if (!wasGrounded && p.grounded) landCombo(world.score);
-  else if (p.grounded) tickGroundCombo(world.score);
 
   if (fellInGap(world.player, level) || leftLevel(world.player, level)) beginCrash(world);
   stepElements(world, level);
