@@ -1,0 +1,223 @@
+#menu {
+  --ink: #1b1d22;
+  --paper: #f4efe4;
+  --sun: #ffd166;
+  --crash: #ff6b6b;
+
+  position: fixed;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 28px;
+  padding: 24px;
+  color: var(--paper);
+  transition: background 0.2s;
+}
+
+/* The rider keeps to the left third of the screen, so the main menu stays on the right. */
+[data-scene="menu"] #menu {
+  justify-content: end;
+  padding-right: max(24px, 9vw);
+}
+
+[data-scene="menu"] #hud,
+[data-scene="ride"] #menu,
+body:not([data-scene="ride"]) #pause {
+  display: none;
+}
+
+[data-scene="pause"] #menu {
+  background: rgb(27 29 34 / 0.62);
+}
+
+#menu .page {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+}
+
+#menu h1 {
+  margin: 0 0 18px;
+  font-size: clamp(44px, 6.4vw, 84px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transform: rotate(-3deg);
+  text-shadow: 0 5px 0 var(--ink), 0 10px 18px rgb(0 0 0 / 0.35);
+}
+
+#menu h1 span {
+  display: inline-block;
+  animation: ollie 3.6s calc(var(--order) * 0.09s) infinite;
+}
+
+#menu h1 .digit {
+  color: var(--crash);
+}
+
+/* A row is a skateboard. The chosen one rolls out and shows its wheels. */
+#menu .deck {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  width: 340px;
+  height: 52px;
+  padding: 0 26px;
+  border: 0;
+  border-radius: 26px;
+  outline: none;
+  background: var(--ink);
+  color: inherit;
+  font-size: 19px;
+  font-weight: 700;
+  font-family: inherit;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: transform 0.18s cubic-bezier(0.3, 1.7, 0.5, 1), background 0.12s, color 0.12s;
+  animation: roll-in 0.45s calc(var(--order) * 0.06s) cubic-bezier(0.2, 1.2, 0.4, 1) backwards;
+}
+
+#menu .deck::before,
+#menu .deck::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  bottom: -9px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: radial-gradient(var(--ink) 22%, transparent 24%), conic-gradient(var(--paper) 25%, #b9b4a8 0 50%, var(--paper) 0 75%, #b9b4a8 0);
+  opacity: 0;
+}
+
+#menu .deck::before {
+  left: 44px;
+}
+
+#menu .deck::after {
+  right: 44px;
+}
+
+#menu .deck:is(:focus, :focus-within) {
+  z-index: 1;
+  background: var(--sun);
+  color: var(--ink);
+  transform: translateX(-16px) rotate(-1.5deg);
+}
+
+#menu .deck:is(:focus, :focus-within)::before,
+#menu .deck:is(:focus, :focus-within)::after {
+  opacity: 1;
+  animation: spin 0.7s linear infinite reverse;
+}
+
+#menu .deck:active {
+  transform: translateX(-16px) rotate(-1.5deg) scale(0.97);
+}
+
+#menu .deck:has(.state) {
+  justify-content: space-between;
+}
+
+#menu .state {
+  min-width: 4ch;
+  text-align: right;
+}
+
+#menu [aria-checked="false"] .state {
+  opacity: 0.55;
+}
+
+#menu input[type="range"] {
+  appearance: none;
+  flex: 1;
+  min-width: 0;
+  height: 8px;
+  margin: 0;
+  border-radius: 4px;
+  outline: none;
+  color: inherit;
+  background: linear-gradient(90deg, currentcolor var(--filled), rgb(128 128 128 / 0.45) 0);
+  cursor: pointer;
+}
+
+#menu input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border: 5px solid var(--paper);
+  border-radius: 50%;
+  background: var(--ink);
+}
+
+#menu input[type="range"]::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 20px;
+  height: 20px;
+  border: 5px solid var(--paper);
+  border-radius: 50%;
+  background: var(--ink);
+}
+
+#menu footer {
+  font-size: 13px;
+  text-shadow: 0 1px 2px #000;
+}
+
+#pause {
+  position: fixed;
+  right: 14px;
+  bottom: 12px;
+  padding: 7px 12px;
+  border: 0;
+  border-radius: 16px;
+  background: rgb(27 29 34 / 0.7);
+  color: #e8eaed;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+#pause:hover {
+  background: #1b1d22;
+}
+
+@keyframes ollie {
+  0%,
+  16%,
+  100% {
+    transform: none;
+  }
+  4% {
+    transform: scale(1.12, 0.8);
+  }
+  9% {
+    transform: translateY(-0.28em) rotate(-9deg);
+  }
+}
+
+@keyframes roll-in {
+  from {
+    transform: translateX(60px);
+    opacity: 0;
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #menu * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

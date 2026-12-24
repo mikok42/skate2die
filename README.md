@@ -37,10 +37,17 @@ npm run typecheck
 | Kickflip | Space + Arrow Up while airborne |
 | Grab (hold) | Arrow Down while airborne |
 | Restart | R |
+| Pause, or back to the ride | Esc |
 
 The grey-box course has kickers, drops, crouch-pop gaps, narrow landings, and crates, cones, and barriers. Hitting an obstacle or falling into a gap is a short crash, then respawn at the last checkpoint flag. The finish line stops the run timer.
 
 Debug overlay: fps, frame time, tick, speed.
+
+## Menu
+
+The game opens with a menu: Play, Options and, on the dev server only, Level editor. Esc during a ride pauses it and offers Resume, Restart, Options and Main menu. The arrow keys choose, Enter or Space selects, Esc goes back. The mouse works everywhere.
+
+Options are stored in the browser. To add one, add a `Setting` to `Settings` in `apps/client/src/settings.ts` and a row to `apps/client/src/menu/options-page.ts`.
 
 ## Level editor
 
@@ -55,6 +62,7 @@ Levels are JSON files in `packages/content/src/levels`. Save writes them there. 
 | Action | How |
 | --- | --- |
 | Play, or back to editing | P |
+| Main menu | ← Menu. The browser asks first when there are unsaved changes |
 | Back, one step at a time | Esc |
 | Select and move | V, then click and drag |
 | Draw ground | T, then click. Click the line to add a point. Esc ends the line, and the next click starts a new section |
@@ -158,6 +166,12 @@ export class CrashAfter extends Behaviour<typeof CrashAfter.fields, State> {
 - `packages/content` — level files and tuning
 - `packages/protocol` — input shape for the later server
 - `apps/client` — Vite, PixiJS drawing, keyboard, HUD
+  - `src/menu` — menu pages and their rows
+  - `src/music` — music player and track
   - `src/editor` — level editor
   - `dev` — level file endpoint of the dev server
 - `apps/server` — headless sim smoke check; Colyseus is not started yet
+
+## Credits
+
+Music: [Pure Raceway](https://opengameart.org/content/pure-raceway) by MintoDog, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). `apps/client/src/music/pure-raceway.ogg` is the 160 BPM version, re-encoded from Vorbis to Opus at 96 kbit/s. It loops after exactly 96 seconds.

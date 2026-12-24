@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Skate2Die</title>
     <link rel="stylesheet" href="/src/hud.css" />
+    <link rel="stylesheet" href="/src/menu/menu.css" />
     <style>
       html,
       body {
@@ -21,7 +22,7 @@
       }
     </style>
   </head>
-  <body>
+  <body data-scene="menu">
     <canvas id="game"></canvas>
     <div id="hud">
       <div id="debug"></div>
@@ -33,10 +34,12 @@
         ↓ on ground: crouch · release ↓ + Space within 50 ms: higher ollie<br />
         In air: ↑ kickflip · ← heelflip · → shove-it · ↓ grab (hold) · Space + ↑ kickflip<br />
         Grab, flip and shove-it can run together · a star marks an overlap<br />
-        A / D still steer in the air · 1 variety · 2 chain · 3 pairs · R restart<br />
+        A / D still steer in the air · 1 variety · 2 chain · 3 pairs · R restart · Esc pause<br />
         Hit a crate, barrier, or cone, or drop into a gap: crash, then respawn at the last flag. Finish line stops the timer.
       </div>
     </div>
+    <button id="pause" tabindex="-1">❚❚ Pause</button>
+    <div id="menu"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

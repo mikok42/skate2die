@@ -34,6 +34,9 @@ export class Toolbar {
     };
 
     root.append(
+      // Leaving with unsaved changes makes the browser ask first, see `beforeunload` in main.ts.
+      h("button", { title: "Back to the main menu", onclick: () => location.assign("/") }, "← Menu"),
+      h("span", { className: "gap" }),
       this.#levels,
       h("button", { onclick: () => file.createNew() }, "New"),
       this.#save,
