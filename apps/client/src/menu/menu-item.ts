@@ -58,3 +58,32 @@ export class SliderItem implements MenuItem {
     show();
   }
 }
+
+export type Choices<T extends string> = Readonly<Record<T, { name: string; explanation: string }>>;
+
+/** Picks one of a few values and explains the current one. A click takes the next, the arrow keys go both ways. */
+export class ChoiceItem<T extends string> implements MenuItem {
+  readonly node: HTMLElement;
+  readonly control: HTMLElement;
+
+  constructor(label: string, setting: Setting<T>, choices: Choices<T>) {
+    const values = Object.keys(choices) as T[];
+    const state = h("span", { className: "state" });
+    const explanation = h("small", { ariaLive: "polite" });
+    const show = (): void => {
+      state.textContent = `‹ ${choices[setting.value].name} ›`;
+      explanation.textContent = choices[setting.value].explanation;
+    };
+    const step = (by: number): void => {
+      setting.value = values.at((values.indexOf(setting.value) + by) % values.length)!;
+      show();
+    };
+    this.control = h("button", { className: "deck", onclick: () => step(1) }, label, state);
+    this.control.addEventListener("keydown", ({ code }) => {
+      if (code === "ArrowLeft") step(-1);
+      if (code === "ArrowRight") step(1);
+    });
+    this.node = h("div", { className: "explained" }, this.control, explanation);
+    show();
+  }
+}

@@ -1,3 +1,5 @@
+import { type ScoreModelId, scoreModels } from "@skate2die/sim";
+
 export type SettingStorage = Pick<Storage, "getItem" | "setItem">;
 
 /** One option. Remembers its value in the storage and tells its listeners when it changes. */
@@ -35,10 +37,12 @@ export class Settings {
   readonly music: Setting<boolean>;
   /** In percent. */
   readonly musicVolume: Setting<number>;
+  readonly scoring: Setting<ScoreModelId>;
 
   constructor(storage: SettingStorage | null) {
     this.music = new Setting(storage, "music", true);
     this.musicVolume = new Setting(storage, "music-volume", 60, (volume) => volume >= 0 && volume <= 100);
+    this.scoring = new Setting<ScoreModelId>(storage, "scoring", "variety", (id) => scoreModels().some((model) => model.id === id));
   }
 }
 

@@ -21,16 +21,21 @@ describe("settings", () => {
     const before = new Settings(site);
     before.music.value = false;
     before.musicVolume.value = 25;
+    before.scoring.value = "pairs";
 
     const after = new Settings(site);
     expect(after.music.value).toBe(false);
     expect(after.musicVolume.value).toBe(25);
+    expect(after.scoring.value).toBe("pairs");
   });
 
   it("ignore stored values that make no sense", () => {
-    const settings = new Settings(storage({ "skate2die.music": "{broken", "skate2die.music-volume": "900" }));
+    const settings = new Settings(
+      storage({ "skate2die.music": "{broken", "skate2die.music-volume": "900", "skate2die.scoring": '"dice"' }),
+    );
     expect(settings.music.value).toBe(true);
     expect(settings.musicVolume.value).toBe(60);
+    expect(settings.scoring.value).toBe("variety");
   });
 
   it("work without storage", () => {

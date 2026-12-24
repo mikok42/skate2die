@@ -5,6 +5,7 @@ import type { Hud } from "./hud.ts";
 import { InputBuffer } from "./input.ts";
 import type { Renderer } from "./render.ts";
 import { Ride } from "./ride.ts";
+import type { Setting } from "./settings.ts";
 
 const MODEL_KEYS: Record<string, ScoreModelId> = {
   Digit1: "variety",
@@ -26,22 +27,24 @@ export interface Driver {
 export class RideScreen {
   readonly #renderer: Renderer;
   readonly #hud: Hud;
+  readonly #scoring: Setting<ScoreModelId>;
   #session: AbortController | null = null;
   #keyboard: AbortController | null = null;
   #ride: Ride | null = null;
   /** Time stands still without one. */
   #driver: Driver | null = null;
 
-  constructor(renderer: Renderer, hud: Hud) {
+  constructor(renderer: Renderer, hud: Hud, scoring: Setting<ScoreModelId>) {
     this.#renderer = renderer;
     this.#hud = hud;
+    this.#scoring = scoring;
   }
 
   /** The player rides with the keyboard, unless there is another driver. */
   start(level: Level, driver?: Driver): void {
     this.stop();
     this.#session = new AbortController();
-    this.#ride = new Ride(level);
+    this.#ride = new Ride(level, this.#scoring.value);
     this.#renderer.showLevel(level);
     if (driver) this.#driver = driver;
     else this.resume();
@@ -66,13 +69,23 @@ export class RideScreen {
   resume(): void {
     this.pause();
     const input = new InputBuffer();
-    this.#keyboard = new AbortController();
-    input.bind(window, this.#keyboard.signal);
+    const { signal } = (this.#keyboard = new AbortController());
+    input.bind(window, signal);
+    window.addEventListener("keydown", (event) => this.#onModelKey(event), { signal });
     this.#driver = input;
+    // One run is scored by one model, so another choice made during the pause starts a new run.
+    if (this.#ride?.world.score.model !== this.#scoring.value) this.restart();
   }
 
   restart(): void {
-    this.#ride?.restart();
+    this.#ride?.restart(this.#scoring.value);
+  }
+
+  #onModelKey(event: KeyboardEvent): void {
+    const model = MODEL_KEYS[event.code];
+    if (!model || event.repeat) return;
+    this.#scoring.value = model;
+    this.restart();
   }
 
   #run(ride: Ride, signal: AbortSignal): void {

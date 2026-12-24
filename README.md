@@ -37,6 +37,7 @@ npm run typecheck
 | Kickflip | Space + Arrow Up while airborne |
 | Grab (hold) | Arrow Down while airborne |
 | Restart | R |
+| Scoring: variety, chain, pairs | 1, 2, 3. Starts a new run |
 | Pause, or back to the ride | Esc |
 
 The grey-box course has kickers, drops, crouch-pop gaps, narrow landings, and crates, cones, and barriers. Hitting an obstacle or falling into a gap is a short crash, then respawn at the last checkpoint flag. The finish line stops the run timer.
@@ -47,7 +48,7 @@ Debug overlay: fps, frame time, tick, speed.
 
 The game opens with a menu: Play, Options and, on the dev server only, Level editor. Esc during a ride pauses it and offers Resume, Restart, Options and Main menu. The arrow keys choose, Enter or Space selects, Esc goes back. The mouse works everywhere.
 
-Options are stored in the browser. To add one, add a `Setting` to `Settings` in `apps/client/src/settings.ts` and a row to `apps/client/src/menu/options-page.ts`.
+Options hold the music, its volume and the scoring model, and are stored in the browser. Another scoring model chosen during a pause starts a new run. To add one, add a `Setting` to `Settings` in `apps/client/src/settings.ts` and a row to `apps/client/src/menu/options-page.ts`.
 
 ## Level editor
 

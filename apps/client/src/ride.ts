@@ -12,10 +12,11 @@ export class Ride {
   readonly level: Level;
   #world: World;
   #input: Input = EMPTY_INPUT;
-  #model: ScoreModelId = "variety";
+  #model: ScoreModelId;
 
-  constructor(level: Level) {
+  constructor(level: Level, model: ScoreModelId = "variety") {
     this.level = level;
+    this.#model = model;
     this.#world = createWorld(1, level, this.#model);
   }
 

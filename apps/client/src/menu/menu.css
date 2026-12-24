@@ -80,7 +80,7 @@ body:not([data-scene="ride"]) #pause {
   letter-spacing: 0.04em;
   cursor: pointer;
   transition: transform 0.18s cubic-bezier(0.3, 1.7, 0.5, 1), background 0.12s, color 0.12s;
-  animation: roll-in 0.45s calc(var(--order) * 0.06s) cubic-bezier(0.2, 1.2, 0.4, 1) backwards;
+  animation: roll-in 0.45s calc(var(--order, 0) * 0.06s) cubic-bezier(0.2, 1.2, 0.4, 1) backwards;
 }
 
 #menu .deck::before,
@@ -128,6 +128,17 @@ body:not([data-scene="ride"]) #pause {
 #menu .state {
   min-width: 4ch;
   text-align: right;
+}
+
+#menu .explained {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+}
+
+#menu small {
+  font-size: 13px;
+  text-shadow: 0 1px 2px #000;
 }
 
 #menu [aria-checked="false"] .state {

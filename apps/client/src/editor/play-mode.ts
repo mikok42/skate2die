@@ -1,6 +1,7 @@
 import { Hud } from "../hud.ts";
 import { Renderer } from "../render.ts";
 import { RideScreen } from "../ride-screen.ts";
+import { Settings, siteStorage } from "../settings.ts";
 import type { Editor } from "./editor.ts";
 
 /** Switches between editing the level and riding it, with the same screen the game uses. */
@@ -15,7 +16,8 @@ export class PlayMode {
   }
 
   static async create(editor: Editor, canvas: HTMLCanvasElement, hud: HTMLElement): Promise<PlayMode> {
-    return new PlayMode(editor, new RideScreen(await Renderer.create(canvas), new Hud(hud)));
+    const { scoring } = new Settings(siteStorage());
+    return new PlayMode(editor, new RideScreen(await Renderer.create(canvas), new Hud(hud), scoring));
   }
 
   get isPlaying(): boolean {

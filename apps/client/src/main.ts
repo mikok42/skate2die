@@ -12,7 +12,8 @@ import { Settings, siteStorage } from "./settings.ts";
 const settings = new Settings(siteStorage());
 new Music(trackUrl, settings).startOnFirstAction(window);
 
-const screen = new RideScreen(await Renderer.create(byId("game") as HTMLCanvasElement), new Hud(document));
+const renderer = await Renderer.create(byId("game") as HTMLCanvasElement);
+const screen = new RideScreen(renderer, new Hud(document), settings.scoring);
 const game = new Game(GREY_BOX_LEVEL, screen, new Menu(byId("menu")), settings);
 game.bind(window, byId("pause"));
 game.showMainMenu();
