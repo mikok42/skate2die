@@ -1,0 +1,14 @@
+{
+  "name": "@skate2die/server",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node --experimental-strip-types src/index.ts"
+  },
+  "dependencies": {
+    "@skate2die/content": "*",
+    "@skate2die/protocol": "*",
+    "@skate2die/sim": "*"
+  }
+}
