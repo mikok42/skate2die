@@ -1,6 +1,7 @@
 import { Application, Container, Graphics } from "pixi.js";
-import { LAND_SQUASH_TICKS, OLLIE_POP_TICKS } from "@skate2die/content";
-import { type Level, lerp, type World } from "@skate2die/sim";
+import { LAND_SQUASH_TICKS, OLLIE_POP_TICKS, RIDE_HEIGHT } from "@skate2die/content";
+import { type Level, lerp, sampleGround, type World } from "@skate2die/sim";
+import { BoardLean, screenLean } from "./board-lean.ts";
 import { LevelView } from "./level-view.ts";
 import { PIXELS_PER_METRE as SCALE } from "./pixi-brush.ts";
 import type { RideView } from "./ride.ts";
@@ -15,6 +16,9 @@ export class Renderer {
   private bodyGfx = new Graphics();
   private camX = 3;
   private camY = 5;
+  private level: Level | null = null;
+  private lean = new BoardLean();
+  private lastDraw = 0;
 
   private constructor(app: Application) {
     this.app = app;
@@ -42,9 +46,11 @@ export class Renderer {
 
   showLevel(level: Level): void {
     this.levelView?.destroy();
+    this.level = level;
     this.levelView = new LevelView(level);
     this.worldLayer.addChildAt(this.levelView.container, 0);
     this.camX = level.spawnX;
+    this.lean.reset();
   }
 
   private drawSky(): void {
@@ -76,6 +82,10 @@ export class Renderer {
     this.worldLayer.x = w * 0.35 - this.camX * SCALE;
     this.worldLayer.y = h * 0.62 + this.camY * SCALE;
 
+    const now = performance.now();
+    const dt = this.lastDraw === 0 ? 1 / 60 : Math.min(0.05, (now - this.lastDraw) / 1000);
+    this.lastDraw = now;
+    const slope = this.level ? this.lean.update(this.level, view, dt) : 0;
     const face = view.facing >= 0 ? 1 : -1;
     const popT = view.popAnim / OLLIE_POP_TICKS;
     const squashT = view.squash / LAND_SQUASH_TICKS;
@@ -117,10 +127,14 @@ export class Renderer {
       body.fill({ color: 0x8ecae6 });
     }
 
+    const ground = this.level ? sampleGround(this.level, view.x) : null;
+    const contactY = view.grounded && ground ? ground.y : view.y - RIDE_HEIGHT;
+    this.rider.pivot.set(0, 14);
     this.rider.x = view.x * SCALE;
-    this.rider.y = -view.y * SCALE;
+    this.rider.y = -contactY * SCALE + 2.24;
     this.rider.scale.x = face * (1 + squashT * 0.18);
     this.rider.scale.y = 1 - squashT * 0.28;
-    this.rider.rotation = crashed ? 1.1 * face : view.grounded ? 0 : -view.boardSpin * 0.08 * face;
+    const lean = screenLean(slope);
+    this.rider.rotation = crashed ? 1.1 * face : lean + (view.grounded ? 0 : -view.boardSpin * 0.08 * face);
   }
 }

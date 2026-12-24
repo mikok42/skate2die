@@ -3,6 +3,8 @@ import { lerp, type PlayerState } from "@skate2die/sim";
 export type ViewState = {
   x: number;
   y: number;
+  vx: number;
+  vy: number;
   facing: number;
   boardSpin: number;
   boardShove: number;
@@ -18,6 +20,8 @@ export function snapshotView(p: PlayerState, boardShove = 0): ViewState {
   return {
     x: p.x,
     y: p.y,
+    vx: p.vx,
+    vy: p.vy,
     facing: p.facing,
     boardSpin: p.boardSpin,
     boardShove,
@@ -34,6 +38,8 @@ export function interpolateView(a: ViewState, b: ViewState, t: number): ViewStat
   return {
     x: lerp(a.x, b.x, t),
     y: lerp(a.y, b.y, t),
+    vx: lerp(a.vx, b.vx, t),
+    vy: lerp(a.vy, b.vy, t),
     facing: b.facing,
     boardSpin: lerp(a.boardSpin, b.boardSpin, t),
     boardShove: lerp(a.boardShove, b.boardShove, t),
