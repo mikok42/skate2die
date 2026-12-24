@@ -151,8 +151,9 @@ describe("ride", () => {
   it("A or Left pushes backward from a stop and flips facing", () => {
     const world = createWorld(1);
     const startX = world.player.x;
-    for (let i = 0; i < 80; i++) stepWorld(world, hold({ reverse: true }));
+    for (let i = 0; i < 40; i++) stepWorld(world, hold({ reverse: true }));
     expect(world.player.x).toBeLessThan(startX - 1);
+    expect(world.player.x).toBeGreaterThan(0);
     expect(world.player.speed).toBeLessThan(-2);
     expect(world.player.facing).toBe(-1);
   });
@@ -227,6 +228,83 @@ describe("ride", () => {
     }
     expect(bounced).toBe(true);
     expect(world.player.x).toBeLessThan(122.4);
+  });
+
+  it("coming down onto a rising slope lands instead of falling through", () => {
+    const world = createWorld(1);
+    world.started = true;
+    world.player.x = 336.4;
+    world.player.y = 1.28;
+    world.player.speed = 18;
+    world.player.vx = 18;
+    world.player.grounded = true;
+    stepWorld(world, hold({ accel: true, jump: true, jumpPressed: true }));
+    let landed = false;
+    for (let i = 0; i < 80; i++) {
+      stepWorld(world, hold({ accel: true }));
+      const ground = sampleGround(GREY_BOX_LEVEL, world.player.x);
+      expect(world.crashTicks).toBe(0);
+      if (ground) expect(world.player.y).toBeGreaterThan(ground.y - 0.05);
+      if (world.player.grounded && world.player.x > 348) {
+        landed = true;
+        break;
+      }
+    }
+    expect(landed).toBe(true);
+    expect(world.player.y).toBeGreaterThan(1.2);
+  });
+
+  it("an airborne rider under the ground crashes and respawns", () => {
+    const world = createWorld(1);
+    world.started = true;
+    world.respawnX = 138;
+    world.player.x = 160;
+    world.player.y = 0.4;
+    world.player.vx = 4;
+    world.player.vy = -1;
+    world.player.grounded = false;
+    stepWorld(world, hold({}));
+    expect(world.crashTicks).toBeGreaterThan(0);
+    for (let i = 0; i < 40; i++) stepWorld(world, hold({}));
+    expect(world.crashTicks).toBe(0);
+    expect(world.player.x).toBeCloseTo(138, 1);
+    expect(world.player.grounded).toBe(true);
+  });
+
+  it("riding backward off the left end crashes and respawns", () => {
+    const world = createWorld(1);
+    world.started = true;
+    world.player.x = 0.2;
+    world.player.y = 4.48;
+    world.player.speed = -8;
+    world.player.vx = -8;
+    for (let i = 0; i < 20; i++) {
+      stepWorld(world, hold({ reverse: true }));
+      if (world.crashTicks > 0) break;
+    }
+    expect(world.crashTicks).toBeGreaterThan(0);
+    expect(world.player.x).toBeLessThan(0);
+    for (let i = 0; i < 40; i++) stepWorld(world, hold({}));
+    expect(world.crashTicks).toBe(0);
+    expect(world.player.x).toBeCloseTo(GREY_BOX_LEVEL.spawnX, 1);
+  });
+
+  it("riding past the right end crashes and respawns", () => {
+    const world = createWorld(1);
+    world.started = true;
+    world.respawnX = 388;
+    world.player.x = 435.6;
+    world.player.y = 3.68;
+    world.player.speed = 12;
+    world.player.vx = 12;
+    for (let i = 0; i < 20; i++) {
+      stepWorld(world, hold({ accel: true }));
+      if (world.crashTicks > 0) break;
+    }
+    expect(world.crashTicks).toBeGreaterThan(0);
+    for (let i = 0; i < 40; i++) stepWorld(world, hold({}));
+    expect(world.crashTicks).toBe(0);
+    expect(world.player.x).toBeCloseTo(388, 1);
   });
 
   it("track has a gap with no ground", () => {

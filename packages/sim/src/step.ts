@@ -32,7 +32,7 @@ import type { Level } from "./level/level.ts";
 import { clamp, f } from "./math.ts";
 import { prngNext } from "./prng.ts";
 import { Rider } from "./scripting/rider.ts";
-import { sampleGround } from "./terrain.ts";
+import { sampleGround, trackBounds } from "./terrain.ts";
 import type { PlayerState, World } from "./types.ts";
 import { beginCrash, respawnAtCheckpoint } from "./world.ts";
 
@@ -266,25 +266,29 @@ function substepAir(p: PlayerState, input: Input, track: Track): void {
   const prevGround = sampleGround(track, prevX);
   const enteredFromGap = !prevGround;
   const steepRise = !!prevGround && ground.y - prevGround.y > 0.45;
-  const hitSide = feet < ground.y - 0.04 && prevFeet < ground.y - 0.02 && (enteredFromGap || steepRise || prevFeet < ground.y);
+  const cameDownOntoTop = prevFeet >= ground.y - 0.08 && prevY >= top - 0.12;
 
-  if (hitSide) {
-    hitPlatformSide(p, prevX);
+  if (p.vy <= 0 && cameDownOntoTop && p.y <= top) {
+    land(p, ground.y, ground.tx, ground.ty);
     return;
   }
 
-  const cameDownOntoTop = prevFeet >= ground.y - 0.08 && prevY >= top - 0.12;
-  if (p.vy <= 0 && cameDownOntoTop && p.y <= top) {
-    land(p, ground.y, ground.tx, ground.ty);
+  const hitSide =
+    feet < ground.y - 0.04 &&
+    prevFeet < ground.y - 0.02 &&
+    (enteredFromGap || steepRise);
+
+  if (hitSide) {
+    hitPlatformSide(p, prevX);
   }
 }
 
 function gapRimY(track: Track, x: number): number | null {
-  for (let d = 0.2; d <= 6; d += 0.2) {
+  const { minX, maxX } = trackBounds(track);
+  const reach = Math.max(6, maxX - minX + 1);
+  for (let d = 0.2; d <= reach; d += 0.2) {
     const back = sampleGround(track, x - d);
     if (back) return back.y;
-  }
-  for (let d = 0.2; d <= 6; d += 0.2) {
     const ahead = sampleGround(track, x + d);
     if (ahead) return ahead.y;
   }
@@ -296,6 +300,15 @@ function fellInGap(p: PlayerState, track: Track): boolean {
   if (p.y < FALL_Y) return true;
   const rim = gapRimY(track, p.x);
   return rim !== null && p.y < rim - 1.35;
+}
+
+function leftLevel(p: PlayerState, track: Track): boolean {
+  const ground = sampleGround(track, p.x);
+  if (p.y < FALL_Y) return true;
+  if (ground && !p.grounded && p.y < ground.y - 0.05) return true;
+  const { minX, maxX, minY } = trackBounds(track);
+  if (p.x < minX || p.x > maxX) return true;
+  return p.y < minY - 1.35;
 }
 
 function stepElements(world: World, level: Level): void {
@@ -362,7 +375,7 @@ export function stepWorld(world: World, input: Input, level: Level = GREY_BOX_LE
     }
   }
 
-  if (fellInGap(world.player, level)) beginCrash(world);
+  if (fellInGap(world.player, level) || leftLevel(world.player, level)) beginCrash(world);
   stepElements(world, level);
 
   nextRandom(world);
