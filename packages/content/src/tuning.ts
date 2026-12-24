@@ -24,3 +24,5 @@ export const POP_LATE_TICKS = 4;
 export const OLLIE_POP_TICKS = 8;
 export const LAND_SQUASH_TICKS = 10;
 export const CROUCH_RATE = 0.22;
+export const CRASH_TICKS = 36;
+export const FALL_Y = -4;

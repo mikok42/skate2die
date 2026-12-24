@@ -37,6 +37,8 @@ npm run typecheck
 | Grab (hold) | Arrow Down while airborne |
 | Restart | R |
 
+The grey-box course has kickers, drops, crouch-pop gaps, narrow landings, and crates, cones, and barriers. Hitting an obstacle or falling into a gap is a short crash, then respawn at the last checkpoint flag. The finish line stops the run timer.
+
 Debug overlay: fps, frame time, tick, speed.
 
 ## Layout

@@ -4,7 +4,9 @@ import {
   BAIL_TICKS,
   BRAKE,
   COYOTE_TICKS,
+  CRASH_TICKS,
   CROUCH_RATE,
+  FALL_Y,
   GRAB_MIN_TICKS,
   GRAVITY,
   GREY_BOX_TRACK,
@@ -29,6 +31,7 @@ import { clamp, f } from "./math.ts";
 import { prngNext } from "./prng.ts";
 import { sampleGround } from "./terrain.ts";
 import type { PlayerState, World } from "./types.ts";
+import { respawnAtCheckpoint } from "./world.ts";
 
 function quantizePlayer(p: PlayerState): void {
   p.x = f(p.x);
@@ -232,7 +235,74 @@ function substepAir(p: PlayerState, input: Input, track: Track): void {
   }
 }
 
+function gapRimY(track: Track, x: number): number | null {
+  for (let d = 0.2; d <= 6; d += 0.2) {
+    const back = sampleGround(track, x - d);
+    if (back) return back.y;
+  }
+  for (let d = 0.2; d <= 6; d += 0.2) {
+    const ahead = sampleGround(track, x + d);
+    if (ahead) return ahead.y;
+  }
+  return null;
+}
+
+function fellInGap(p: PlayerState, track: Track): boolean {
+  if (p.grounded || sampleGround(track, p.x)) return false;
+  if (p.y < FALL_Y) return true;
+  const rim = gapRimY(track, p.x);
+  return rim !== null && p.y < rim - 1.35;
+}
+
+function hitsObstacle(p: PlayerState, track: Track): boolean {
+  const feet = p.y - RIDE_HEIGHT;
+  const left = p.x - 0.38;
+  const right = p.x + 0.38;
+  for (const o of track.obstacles) {
+    if (right < o.x || left > o.x + o.w) continue;
+    if (feet < o.y + o.h - 0.08 && p.y > o.y - 0.2) return true;
+  }
+  return false;
+}
+
+function beginCrash(world: World): void {
+  if (world.crashTicks > 0 || world.finished) return;
+  world.crashTicks = CRASH_TICKS;
+  world.player.bail = CRASH_TICKS;
+  world.player.lastTrick = "CRASH";
+  world.player.trickAge = 0;
+  world.player.combo = "";
+  world.player.speed = 0;
+  world.player.vx = 0;
+  world.player.vy = 0;
+}
+
+function updateCheckpoints(world: World, track: Track): void {
+  const x = world.player.x;
+  for (let i = world.checkpoint + 1; i < track.checkpoints.length; i++) {
+    if (x >= track.checkpoints[i]!) world.checkpoint = i;
+  }
+}
+
 export function stepWorld(world: World, input: Input, track: Track = GREY_BOX_TRACK): void {
+  if (world.crashTicks > 0) {
+    world.crashTicks -= 1;
+    world.tick += 1;
+    if (world.started && !world.finished) world.runTicks += 1;
+    if (world.crashTicks === 0) respawnAtCheckpoint(world, track);
+    return;
+  }
+
+  if (world.finished) {
+    world.tick += 1;
+    return;
+  }
+
+  if (!world.started && (input.accel || input.jumpPressed || input.brake)) {
+    world.started = true;
+  }
+  if (world.started) world.runTicks += 1;
+
   const p = world.player;
   const ground = sampleGround(track, p.x);
 
@@ -262,10 +332,20 @@ export function stepWorld(world: World, input: Input, track: Track = GREY_BOX_TR
     }
   }
 
+  if (hitsObstacle(world.player, track) || fellInGap(world.player, track)) {
+    beginCrash(world);
+  } else {
+    updateCheckpoints(world, track);
+    if (world.player.x >= track.finishX) {
+      world.finished = true;
+      world.finishTicks = world.runTicks;
+    }
+  }
+
   const rng = prngNext(world.rng);
   world.rng = rng.state;
   world.tick += 1;
-  quantizePlayer(p);
+  quantizePlayer(world.player);
 }
 
 export function playerSpeed(world: World): number {

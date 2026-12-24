@@ -64,5 +64,11 @@ export function hashWorld(world: World): string {
   h = mixStr(h, p.lastTrick);
   h = mixInt(h, p.trickAge);
   h = mixStr(h, p.combo);
+  h = mixInt(h, world.checkpoint);
+  h = mixInt(h, world.runTicks);
+  h = mixInt(h, world.started ? 1 : 0);
+  h = mixInt(h, world.finished ? 1 : 0);
+  h = mixInt(h, world.finishTicks);
+  h = mixInt(h, world.crashTicks);
   return h.toString(16).padStart(8, "0");
 }

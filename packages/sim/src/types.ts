@@ -32,4 +32,10 @@ export type World = {
   seed: number;
   rng: number;
   player: PlayerState;
+  checkpoint: number;
+  runTicks: number;
+  started: boolean;
+  finished: boolean;
+  finishTicks: number;
+  crashTicks: number;
 };

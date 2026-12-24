@@ -13,7 +13,7 @@ function scriptedInput(tick: number): Input {
     up: tick >= 184 && tick < 190,
     upPressed: tick === 184,
     grab: tick >= 188 && tick < 198,
-    pop: false,
+    pop: tick === 180,
   };
 }
 

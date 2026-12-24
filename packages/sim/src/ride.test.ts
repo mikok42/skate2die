@@ -130,8 +130,9 @@ describe("ride", () => {
   });
 
   it("track has a gap with no ground", () => {
-    expect(sampleGround(GREY_BOX_TRACK, 72)).toBeNull();
+    expect(sampleGround(GREY_BOX_TRACK, 73)).toBeNull();
+    expect(sampleGround(GREY_BOX_TRACK, 116)).toBeNull();
     expect(sampleGround(GREY_BOX_TRACK, 10)).not.toBeNull();
-    expect(sampleGround(GREY_BOX_TRACK, 80)).not.toBeNull();
+    expect(sampleGround(GREY_BOX_TRACK, 127)).not.toBeNull();
   });
 });

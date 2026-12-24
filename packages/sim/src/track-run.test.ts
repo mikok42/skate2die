@@ -1,29 +1,91 @@
 import { describe, expect, it } from "vitest";
 import { EMPTY_INPUT, type Input } from "@skate2die/protocol";
-import { createWorld, stepWorld } from "./index.ts";
+import { GREY_BOX_TRACK } from "@skate2die/content";
+import { createWorld, sampleGround, stepWorld } from "./index.ts";
 
 function hold(partial: Partial<Input>): Input {
   return { ...EMPTY_INPUT, ...partial };
 }
 
-describe("grey-box run", () => {
-  it("can ride from spawn, ollie the gap, and reach the finish flat", () => {
-    const world = createWorld(1);
-    let jumped = false;
-    for (let i = 0; i < 64 * 18; i++) {
-      const x = world.player.x;
-      const nearRamp = x > 62 && x < 68 && world.player.grounded && !jumped;
-      const input = hold({
-        accel: true,
-        jump: nearRamp,
-        jumpPressed: nearRamp,
-      });
-      if (nearRamp) jumped = true;
-      stepWorld(world, input);
-      if (world.player.y < -8) break;
+function gapSoon(x: number): boolean {
+  return sampleGround(GREY_BOX_TRACK, x) !== null && sampleGround(GREY_BOX_TRACK, x + 1.15) === null;
+}
+
+function obstacleSoon(x: number): boolean {
+  return GREY_BOX_TRACK.obstacles.some((o) => x > o.x - 6.2 && x < o.x - 4.4);
+}
+
+describe("long course", () => {
+  it("plain ollie cannot clear the first pop gap, crouch-pop can", () => {
+    function attempt(pop: boolean): { x: number; crashed: boolean; landed: boolean } {
+      const world = createWorld(1);
+      world.player.x = 100;
+      world.player.y = 2.88;
+      world.player.speed = 16;
+      world.player.vx = 16;
+      let jumped = false;
+      for (let i = 0; i < 90; i++) {
+        const near = world.player.grounded && world.player.x >= 107.2 && !jumped;
+        if (near) jumped = true;
+        stepWorld(
+          world,
+          hold({
+            accel: true,
+            jump: near,
+            jumpPressed: near,
+            pop: near && pop,
+          }),
+        );
+        if (world.crashTicks > 0) return { x: world.player.x, crashed: true, landed: false };
+        if (jumped && world.player.grounded && world.player.x > 120) {
+          return { x: world.player.x, crashed: false, landed: true };
+        }
+      }
+      return { x: world.player.x, crashed: world.crashTicks > 0, landed: false };
     }
-    expect(world.player.y).toBeGreaterThan(0);
-    expect(world.player.x).toBeGreaterThan(90);
-    expect(world.player.bail).toBe(0);
+    const plain = attempt(false);
+    const popped = attempt(true);
+    expect(plain.crashed).toBe(true);
+    expect(popped.landed).toBe(true);
+    expect(popped.x).toBeGreaterThan(124.9);
+  });
+
+  it("a bot can finish the course", () => {
+    const world = createWorld(1);
+    let crashes = 0;
+    for (let i = 0; i < 64 * 80; i++) {
+      const p = world.player;
+      const pop = p.grounded && gapSoon(p.x) && p.x > 100;
+      const hop = p.grounded && obstacleSoon(p.x);
+      const press = pop || hop;
+      stepWorld(
+        world,
+        hold({
+          accel: true,
+          jump: press,
+          jumpPressed: press,
+          pop,
+        }),
+      );
+      if (world.crashTicks === 36) crashes += 1;
+      if (world.finished) break;
+    }
+    expect(crashes).toBe(0);
+    expect(world.finished).toBe(true);
+    expect(world.finishTicks).toBeGreaterThan(64 * 12);
+  });
+
+  it("crashing an obstacle respawns at the last checkpoint", () => {
+    const world = createWorld(1);
+    world.checkpoint = 2;
+    world.player.x = 149.4;
+    world.player.y = 0.88;
+    world.player.speed = 10;
+    world.started = true;
+    for (let i = 0; i < 12; i++) stepWorld(world, hold({ accel: true }));
+    expect(world.crashTicks).toBeGreaterThan(0);
+    for (let i = 0; i < 40; i++) stepWorld(world, hold({}));
+    expect(world.crashTicks).toBe(0);
+    expect(world.player.x).toBeCloseTo(GREY_BOX_TRACK.checkpoints[2]!, 1);
   });
 });

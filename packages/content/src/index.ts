@@ -1,4 +1,4 @@
-export { GREY_BOX_TRACK, type Point, type Track } from "./track.ts";
+export { GREY_BOX_TRACK, type Obstacle, type Point, type Track } from "./track.ts";
 export {
   TICK_HZ,
   TICK_DT,
@@ -25,4 +25,6 @@ export {
   OLLIE_POP_TICKS,
   LAND_SQUASH_TICKS,
   CROUCH_RATE,
+  CRASH_TICKS,
+  FALL_Y,
 } from "./tuning.ts";

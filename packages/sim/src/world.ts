@@ -3,11 +3,11 @@ import { f } from "./math.ts";
 import { sampleGround } from "./terrain.ts";
 import type { PlayerState, World } from "./types.ts";
 
-export function createPlayer(track: Track = GREY_BOX_TRACK): PlayerState {
-  const ground = sampleGround(track, track.spawnX);
+export function createPlayer(track: Track = GREY_BOX_TRACK, spawnX = track.spawnX): PlayerState {
+  const ground = sampleGround(track, spawnX);
   const y = (ground?.y ?? 0) + RIDE_HEIGHT;
   return {
-    x: f(track.spawnX),
+    x: f(spawnX),
     y: f(y),
     vx: 0,
     vy: 0,
@@ -41,6 +41,12 @@ export function createWorld(seed = 1, track: Track = GREY_BOX_TRACK): World {
     seed: s,
     rng: s,
     player: createPlayer(track),
+    checkpoint: 0,
+    runTicks: 0,
+    started: false,
+    finished: false,
+    finishTicks: 0,
+    crashTicks: 0,
   };
 }
 
@@ -50,5 +56,17 @@ export function cloneWorld(world: World): World {
     seed: world.seed,
     rng: world.rng,
     player: { ...world.player },
+    checkpoint: world.checkpoint,
+    runTicks: world.runTicks,
+    started: world.started,
+    finished: world.finished,
+    finishTicks: world.finishTicks,
+    crashTicks: world.crashTicks,
   };
+}
+
+export function respawnAtCheckpoint(world: World, track: Track = GREY_BOX_TRACK): void {
+  const x = track.checkpoints[world.checkpoint] ?? track.spawnX;
+  world.player = createPlayer(track, x);
+  world.crashTicks = 0;
 }

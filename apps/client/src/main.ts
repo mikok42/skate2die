@@ -7,11 +7,20 @@ import { interpolateView, Renderer, snapshotView, type ViewState } from "./rende
 const canvas = document.querySelector<HTMLCanvasElement>("#game");
 const debugEl = document.querySelector<HTMLDivElement>("#debug");
 const trickEl = document.querySelector<HTMLDivElement>("#trick");
-if (!canvas || !debugEl || !trickEl) {
+const timerEl = document.querySelector<HTMLDivElement>("#timer");
+if (!canvas || !debugEl || !trickEl || !timerEl) {
   throw new Error("missing DOM nodes");
 }
 const debugNode = debugEl;
 const trickNode = trickEl;
+const timerNode = timerEl;
+
+function formatRun(ticks: number): string {
+  const total = ticks / TICK_HZ;
+  const m = Math.floor(total / 60);
+  const s = total - m * 60;
+  return `${m}:${s.toFixed(2).padStart(5, "0")}`;
+}
 
 const input = new InputBuffer();
 input.bind(window);
@@ -29,6 +38,8 @@ function restart(): void {
 
 function trickText(w: World): { text: string; bail: boolean } {
   const p = w.player;
+  if (w.crashTicks > 0) return { text: "CRASH", bail: true };
+  if (w.finished) return { text: "FINISH", bail: false };
   if (p.bail > 0) return { text: "BAIL", bail: true };
   if (!p.grounded && p.combo) return { text: p.combo, bail: false };
   if (p.lastTrick && p.trickAge < 90) return { text: p.lastTrick, bail: p.lastTrick === "BAIL" };
@@ -87,6 +98,13 @@ function frame(now: number): void {
   const trick = trickText(world);
   trickNode.textContent = trick.text;
   trickNode.classList.toggle("bail", trick.bail);
+
+  const shown = world.finished ? world.finishTicks : world.runTicks;
+  timerNode.textContent = world.finished
+    ? `FINISH ${formatRun(shown)}`
+    : world.started
+      ? formatRun(shown)
+      : "0:00.00";
 
   requestAnimationFrame(frame);
 }

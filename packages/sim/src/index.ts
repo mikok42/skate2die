@@ -1,4 +1,4 @@
-export { createWorld, cloneWorld, createPlayer } from "./world.ts";
+export { createWorld, cloneWorld, createPlayer, respawnAtCheckpoint } from "./world.ts";
 export { stepWorld, playerSpeed } from "./step.ts";
 export { hashWorld } from "./hash.ts";
 export { sampleGround, trackBounds } from "./terrain.ts";

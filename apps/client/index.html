@@ -47,6 +47,15 @@
       #trick.bail {
         color: #ff6b6b;
       }
+      #timer {
+        position: absolute;
+        top: 10px;
+        right: 16px;
+        font-size: 28px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-shadow: 0 1px 2px #000;
+      }
       #help {
         position: absolute;
         bottom: 12px;
@@ -62,11 +71,13 @@
     <canvas id="game"></canvas>
     <div id="hud">
       <div id="debug"></div>
+      <div id="timer">0:00.00</div>
       <div id="trick"></div>
       <div id="help">
         D / → accelerate · A / ← / S brake · Space ollie<br />
         ↓ on ground: crouch · release ↓ + Space within 50 ms: higher ollie<br />
-        Space + ↑ in air: kickflip · ↓ in air: grab (hold) · R restart
+        Space + ↑ in air: kickflip · ↓ in air: grab (hold) · R restart<br />
+        Hit a crate, barrier, or cone, or drop into a gap: crash, then respawn at the last flag. Finish line stops the timer.
       </div>
     </div>
     <script type="module" src="/src/main.ts"></script>
