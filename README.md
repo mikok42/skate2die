@@ -44,11 +44,11 @@ Debug overlay: fps, frame time, tick, speed.
 
 ## Level editor
 
-```bash
-npm run editor
-```
+The editor runs on the game's dev server. With `npm run dev` running, open [http://127.0.0.1:5173/editor.html](http://127.0.0.1:5173/editor.html).
 
-This starts a dev server on port 5174 and opens [http://127.0.0.1:5174/editor.html](http://127.0.0.1:5174/editor.html). The page is also at `/editor.html` on any running `npm run dev`. The editor and its save endpoint exist only on the dev server. `npm run build` leaves them out, and a test checks that.
+Only when the game server is not running, `npm run editor` starts a server on port 5174 and opens the editor there. Vite refuses a second dev server for the same folder.
+
+The editor and its save endpoint exist only on the dev server. `npm run build` leaves them out, and a test checks that.
 
 Levels are JSON files in `packages/content/src/levels`. Save writes them there. The game opens with `grey-box-2.json`; to ride another level, open it in the editor and press P.
 
