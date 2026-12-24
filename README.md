@@ -34,11 +34,16 @@ npm run typecheck
 | Ollie | Space |
 | Crouch | Hold Arrow Down on the ground |
 | Higher ollie | Release Arrow Down and press Space within about 50 ms (either order) |
-| Kickflip | Space + Arrow Up while airborne |
+| Kickflip | Arrow Up while airborne, or Space + Arrow Up |
+| Heelflip | Arrow Left while airborne |
+| Shove-it | Arrow Right while airborne |
 | Grab (hold) | Arrow Down while airborne |
+| Steer in the air | A and D |
 | Restart | R |
-| Scoring: variety, chain, pairs | 1, 2, 3. Starts a new run |
+| Scoring model: Variety, Chain, Pairs | 1, 2, 3. Starts a new run |
 | Pause, or back to the ride | Esc |
+
+An arrow already held at take-off does nothing in the air until it is pressed again. A grab, a flip and a shove-it can run at the same time; the game marks the overlap with a star and it scores 1.5 times as much. A kickflip that is not finished before landing is a bail.
 
 The grey-box course has kickers, drops, crouch-pop gaps, narrow landings, and crates, cones, and barriers. Hitting an obstacle or falling into a gap is a short crash, then respawn at the last checkpoint flag. The finish line stops the run timer.
 
@@ -175,4 +180,4 @@ export class CrashAfter extends Behaviour<typeof CrashAfter.fields, State> {
 
 ## Credits
 
-Music: [Pure Raceway](https://opengameart.org/content/pure-raceway) by MintoDog, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). `apps/client/src/music/pure-raceway.ogg` is the 160 BPM version, re-encoded from Vorbis to Opus at 96 kbit/s. It loops after exactly 96 seconds.
+Music: [Pure Raceway](https://opengameart.org/content/pure-raceway) by MintoDog, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). `apps/client/src/music/pure-raceway.mp3` is the 160 BPM version as a 128 kbit/s MP3, with 0.1 s of the loop repeated at each end so that it loops cleanly in every browser.
