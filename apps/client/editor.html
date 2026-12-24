@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Skate2Die level editor</title>
+    <link rel="stylesheet" href="/src/hud.css" />
+    <link rel="stylesheet" href="/src/editor/editor.css" />
+  </head>
+  <body>
+    <div id="toolbar"></div>
+    <nav id="palette"></nav>
+    <main id="canvas"></main>
+    <aside id="inspector"></aside>
+    <footer id="status"></footer>
+    <div id="play">
+      <canvas id="game"></canvas>
+      <div id="hud">
+        <div id="debug"></div>
+        <div id="timer"></div>
+        <div id="trick"></div>
+        <div id="help">P or Esc: back to editing · R: restart</div>
+      </div>
+    </div>
+    <script type="module" src="/src/editor/main.ts"></script>
+  </body>
+</html>

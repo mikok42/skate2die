@@ -29,4 +29,8 @@ export class Frame {
     const dy = point.y - this.y;
     return { x: dx * this.tx + dy * this.ty, y: dy * this.tx - dx * this.ty };
   }
+
+  toWorld({ x, y }: Point): Point {
+    return { x: this.x + x * this.tx - y * this.ty, y: this.y + x * this.ty + y * this.tx };
+  }
 }

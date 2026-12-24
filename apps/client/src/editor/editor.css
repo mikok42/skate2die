@@ -1,0 +1,276 @@
+:root {
+  --bg: #1b1d22;
+  --panel: #23262d;
+  --line: #343842;
+  --field: #15171b;
+  --text: #e8eaed;
+  --muted: #9aa1ad;
+  --accent: #ffd166;
+  --danger: #ff6b6b;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  height: 100vh;
+  display: grid;
+  grid-template: 48px minmax(0, 1fr) 30px / 190px minmax(0, 1fr) 270px;
+  grid-template-areas:
+    "toolbar toolbar toolbar"
+    "palette canvas inspector"
+    "status status status";
+  background: var(--bg);
+  color: var(--text);
+  font: 13px/1.4 system-ui, sans-serif;
+  overflow: hidden;
+}
+
+#toolbar,
+#palette,
+#inspector,
+#status {
+  background: var(--panel);
+}
+
+#toolbar {
+  grid-area: toolbar;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+#toolbar .gap {
+  width: 12px;
+}
+
+#toolbar .spacer {
+  flex: 1;
+}
+
+#palette {
+  grid-area: palette;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px;
+  border-right: 1px solid var(--line);
+  overflow-y: auto;
+}
+
+#palette button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 8px 4px 4px;
+  text-align: left;
+}
+
+#palette .badge {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 32px;
+  flex: none;
+  border-radius: 4px;
+  background: #7ec8f0;
+  color: var(--field);
+  font-weight: 700;
+}
+
+#palette .badge canvas {
+  width: 44px;
+  height: 32px;
+}
+
+#palette details {
+  margin-top: 12px;
+  color: var(--muted);
+}
+
+#palette dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 8px;
+}
+
+#palette dd {
+  margin: 0;
+}
+
+kbd {
+  font: 11px ui-monospace, monospace;
+  padding: 1px 5px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  color: var(--text);
+}
+
+#canvas {
+  grid-area: canvas;
+  overflow: hidden;
+  touch-action: none;
+}
+
+#canvas canvas {
+  display: block;
+  cursor: crosshair;
+}
+
+#inspector {
+  grid-area: inspector;
+  padding: 10px 14px;
+  border-left: 1px solid var(--line);
+  overflow-y: auto;
+}
+
+#inspector section {
+  margin-bottom: 18px;
+}
+
+#inspector .row {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr) 32px;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+#inspector .row input[type="checkbox"] {
+  justify-self: start;
+}
+
+#inspector small,
+#inspector .note {
+  color: var(--muted);
+}
+
+#inspector .behaviour {
+  margin-bottom: 8px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+#inspector .behaviour header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+
+#inspector .behaviour header button {
+  padding: 0 7px;
+}
+
+#inspector .behaviour .row {
+  grid-template-columns: 74px minmax(0, 1fr) 30px;
+}
+
+#inspector .actions {
+  display: flex;
+  gap: 6px;
+}
+
+#status {
+  grid-area: status;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 12px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+#status .message {
+  color: var(--accent);
+}
+
+#status .position {
+  font-family: ui-monospace, monospace;
+  white-space: pre;
+}
+
+h2 {
+  margin: 8px 0 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+button,
+select,
+input[type="text"],
+input[type="number"] {
+  font: inherit;
+  color: inherit;
+  padding: 5px 9px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+}
+
+select,
+input[type="text"],
+input[type="number"] {
+  width: 100%;
+  background: var(--field);
+}
+
+#toolbar select {
+  width: auto;
+  max-width: 260px;
+}
+
+button:hover:enabled {
+  border-color: var(--muted);
+}
+
+button:disabled {
+  opacity: 0.4;
+}
+
+button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: #3a3524;
+}
+
+button.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--field);
+  font-weight: 700;
+}
+
+button.danger {
+  color: var(--danger);
+}
+
+:is(button, select, input):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+input.invalid {
+  border-color: var(--danger);
+}
+
+#play {
+  display: none;
+  position: fixed;
+  inset: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.playing #play {
+  display: block;
+}
