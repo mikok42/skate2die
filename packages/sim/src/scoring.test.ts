@@ -20,8 +20,12 @@ function jump(world: World, pop = false): void {
 }
 
 function land(world: World): void {
+  landHolding(world, {});
+}
+
+function landHolding(world: World, keep: Partial<Input>): void {
   for (let i = 0; i < 90; i++) {
-    stepWorld(world, hold({ accel: true }));
+    stepWorld(world, hold({ accel: true, ...keep }));
     if (world.player.grounded && i > 2) return;
   }
   throw new Error("did not land");
@@ -102,16 +106,35 @@ describe("combo rules", () => {
     expect(channelTrick(world.score, "roll")).toBe("heelflip");
   });
 
-  it("an unfinished trick scores nothing and does not crash", () => {
+  it.each([
+    ["kickflip", { up: true, upPressed: true }, {}],
+    ["heelflip", { left: true, leftPressed: true }, {}],
+    ["shove-it", { right: true, rightPressed: true }, {}],
+    ["grab", { grab: true, grabPressed: true }, { grab: true }],
+  ] as const)("an unfinished %s scores nothing and keeps the rest of the combo", (id, press, keep) => {
     const world = createWorld(1);
     ride(world, 30);
-    jump(world);
-    for (let i = 0; i < 30; i++) stepWorld(world, hold({}));
-    stepWorld(world, hold({ up: true, upPressed: true }));
-    land(world);
+    jump(world, true);
+    const kept = id === "kickflip" ? "shove-it" : "kickflip";
+    if (kept === "shove-it") {
+      stepWorld(world, hold({ right: true, rightPressed: true }));
+      ride(world, 14, {});
+    } else {
+      stepWorld(world, hold({ up: true, upPressed: true }));
+      ride(world, 18, {});
+    }
+    expect(world.score.entries.map((entry) => entry.id)).toEqual([kept]);
+    while (!world.player.grounded && world.player.vy > -8) stepWorld(world, hold({}));
+    stepWorld(world, hold(press));
+    const speed = world.player.vx;
+    landHolding(world, keep);
     expect(world.crashTicks).toBe(0);
-    expect(world.score.entries).toEqual([]);
-    expect(pendingScore(world.score).total).toBe(10);
+    expect(world.player.bail).toBe(0);
+    expect(world.player.lastTrick).not.toBe("BAIL");
+    expect(world.player.speed).toBeGreaterThan(Math.abs(speed) * 0.7);
+    expect(world.score.entries.map((entry) => entry.id)).toEqual([kept]);
+    expect(pendingScore(world.score).total).toBe(kept === "shove-it" ? 90 : 110);
+    expect(world.score.comboLeft).toBe(64);
   });
 
   it("ollie adds a flat 10 outside the model", () => {

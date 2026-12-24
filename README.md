@@ -43,7 +43,7 @@ npm run typecheck
 | Scoring model: Variety, Chain, Pairs | 1, 2, 3. Starts a new run |
 | Pause, or back to the ride | Esc |
 
-An arrow already held at take-off does nothing in the air until it is pressed again. A grab, a flip and a shove-it can run at the same time; the game marks the overlap with a star and it scores 1.5 times as much. A kickflip that is not finished before landing is a bail.
+An arrow already held at take-off does nothing in the air until it is pressed again. A grab, a flip and a shove-it can run at the same time; the game marks the overlap with a star and it scores 1.5 times as much. A trick that is not finished before landing scores nothing. That landing does not crash the rider and does not drop the rest of the combo.
 
 The grey-box course has kickers, drops, crouch-pop gaps, narrow landings, and crates, cones, and barriers. Hitting an obstacle or falling into a gap is a short crash, then respawn at the last checkpoint flag. The finish line stops the run timer.
 

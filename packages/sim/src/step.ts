@@ -55,7 +55,6 @@ function setCombo(p: PlayerState, score: World["score"]): void {
 
 function land(p: PlayerState, groundY: number, tx: number, ty: number): void {
   const impact = p.vy < 0 ? -p.vy : 0;
-  const unfinished = p.kickflip > 0 && p.kickflip < KICKFLIP_TICKS;
   const names: string[] = [];
   if (p.jumping || p.combo.includes("OLLIE")) names.push("OLLIE");
   if (p.kickflip >= KICKFLIP_TICKS) names.push("KICKFLIP");
@@ -74,7 +73,7 @@ function land(p: PlayerState, groundY: number, tx: number, ty: number): void {
   p.popped = false;
   p.crouch = 0;
 
-  if (unfinished || impact > LAND_BAIL_SPEED) {
+  if (impact > LAND_BAIL_SPEED) {
     p.bail = BAIL_TICKS;
     p.speed *= 0.35;
     p.lastTrick = "BAIL";
