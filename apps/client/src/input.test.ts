@@ -1,0 +1,75 @@
+import { describe, expect, it } from "vitest";
+import { InputBuffer } from "./input.ts";
+
+describe("input buffer", () => {
+  it("keeps a short tap that starts and ends between ticks", () => {
+    const buf = new InputBuffer();
+    buf.sample(0);
+    buf.push("jump", true, 4);
+    buf.push("jump", false, 9);
+    const input = buf.sample(16);
+    expect(input.jumpPressed).toBe(true);
+    expect(input.jump).toBe(true);
+  });
+
+  it("does not lose Arrow Up tap between ticks", () => {
+    const buf = new InputBuffer();
+    buf.sample(0);
+    buf.push("up", true, 3);
+    buf.push("up", false, 7);
+    const input = buf.sample(16);
+    expect(input.upPressed).toBe(true);
+    expect(input.up).toBe(true);
+  });
+
+  it("does not lose a short Arrow Down grab tap between ticks", () => {
+    const buf = new InputBuffer();
+    buf.sample(0);
+    buf.push("grab", true, 3);
+    buf.push("grab", false, 7);
+    const input = buf.sample(16);
+    expect(input.grab).toBe(true);
+  });
+
+  it("pops when Arrow Down release and Space are within 50 ms", () => {
+    const buf = new InputBuffer();
+    buf.sample(0);
+    buf.push("grab", true, 10);
+    buf.push("grab", false, 40);
+    buf.push("jump", true, 70);
+    const input = buf.sample(80);
+    expect(input.pop).toBe(true);
+    expect(input.jumpPressed).toBe(true);
+  });
+
+  it("pops when Space comes first and Arrow Down is released within 50 ms", () => {
+    const buf = new InputBuffer();
+    buf.sample(0);
+    buf.push("jump", true, 20);
+    buf.push("grab", true, 5);
+    buf.push("grab", false, 55);
+    const input = buf.sample(80);
+    expect(input.pop).toBe(true);
+  });
+
+  it("does not pop when the gap is longer than 50 ms", () => {
+    const buf = new InputBuffer();
+    buf.sample(0);
+    buf.push("grab", true, 10);
+    buf.push("grab", false, 20);
+    buf.push("jump", true, 90);
+    const input = buf.sample(100);
+    expect(input.pop).toBe(false);
+    expect(input.jumpPressed).toBe(true);
+  });
+
+  it("restart is a one-tick press", () => {
+    const buf = new InputBuffer();
+    buf.push("restart", true, 1);
+    buf.push("restart", false, 2);
+    buf.sample(16);
+    expect(buf.restartPressed).toBe(true);
+    buf.sample(32);
+    expect(buf.restartPressed).toBe(false);
+  });
+});

@@ -1,0 +1,17 @@
+{
+  "name": "@skate2die/client",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@skate2die/content": "*",
+    "@skate2die/protocol": "*",
+    "@skate2die/sim": "*",
+    "pixi.js": "8.24.0"
+  }
+}
