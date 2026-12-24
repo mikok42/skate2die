@@ -1,4 +1,4 @@
-import { h } from "../dom.ts";
+import { h } from "../../dom.ts";
 import type { Editor } from "../editor.ts";
 import type { EditorCanvas } from "../editor-canvas.ts";
 

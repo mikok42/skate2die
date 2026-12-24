@@ -1,5 +1,5 @@
 import { ELEMENTS } from "@skate2die/sim";
-import { h } from "../dom.ts";
+import { h } from "../../dom.ts";
 import type { Editor } from "../editor.ts";
 import { PlaceTool } from "../tools/place-tool.ts";
 import { SelectTool } from "../tools/select-tool.ts";

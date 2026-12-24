@@ -1,5 +1,5 @@
 import { GREY_BOX_LEVEL } from "@skate2die/sim";
-import { byId } from "./dom.ts";
+import { byId } from "../dom.ts";
 import { Editor } from "./editor.ts";
 import { EditorCanvas } from "./editor-canvas.ts";
 import { LevelFile } from "./level-file.ts";

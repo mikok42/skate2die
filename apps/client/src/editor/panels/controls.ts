@@ -1,5 +1,5 @@
 import type { Field, FieldValue } from "@skate2die/sim";
-import { h } from "../dom.ts";
+import { h } from "../../dom.ts";
 
 /** An input for one value. */
 export interface Control {

@@ -1,6 +1,6 @@
 import { defaultsOf, ELEMENTS } from "@skate2die/sim";
 import { CanvasBrush } from "../canvas-brush.ts";
-import { h } from "../dom.ts";
+import { h } from "../../dom.ts";
 
 const WIDTH = 44;
 const HEIGHT = 32;

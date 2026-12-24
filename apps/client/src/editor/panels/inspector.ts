@@ -7,7 +7,7 @@ import {
   type FieldValue,
   type LevelData,
 } from "@skate2die/sim";
-import { h, humanize } from "../dom.ts";
+import { h, humanize } from "../../dom.ts";
 import type { Editor } from "../editor.ts";
 import { ElementItem } from "../items/element-item.ts";
 import type { Item } from "../items/item.ts";

@@ -1,4 +1,4 @@
-import { h } from "../dom.ts";
+import { h } from "../../dom.ts";
 import type { Shortcuts } from "../shortcuts.ts";
 
 export function shortcutList({ all }: Shortcuts): HTMLElement {
