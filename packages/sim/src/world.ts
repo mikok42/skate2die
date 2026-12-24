@@ -4,6 +4,8 @@ import type { Level } from "./level/level.ts";
 import { cloneElementState } from "./level/placed-element.ts";
 import { f } from "./math.ts";
 import { sampleGround } from "./terrain.ts";
+import { cloneScore, createScore } from "./scoring/combo.ts";
+import type { ScoreModelId } from "./scoring/models.ts";
 import type { PlayerState, World } from "./types.ts";
 
 export function createPlayer(level: Level = GREY_BOX_LEVEL, spawnX = level.spawnX): PlayerState {
@@ -37,7 +39,7 @@ export function createPlayer(level: Level = GREY_BOX_LEVEL, spawnX = level.spawn
   };
 }
 
-export function createWorld(seed = 1, level: Level = GREY_BOX_LEVEL): World {
+export function createWorld(seed = 1, level: Level = GREY_BOX_LEVEL, model: ScoreModelId = "variety"): World {
   const s = seed >>> 0 || 1;
   return {
     tick: 0,
@@ -51,6 +53,7 @@ export function createWorld(seed = 1, level: Level = GREY_BOX_LEVEL): World {
     finishTicks: 0,
     crashTicks: 0,
     elements: level.elements.map((element) => element.initialState()),
+    score: createScore(model),
   };
 }
 
@@ -67,6 +70,7 @@ export function cloneWorld(world: World): World {
     finishTicks: world.finishTicks,
     crashTicks: world.crashTicks,
     elements: world.elements.map(cloneElementState),
+    score: cloneScore(world.score),
   };
 }
 

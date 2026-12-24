@@ -3,29 +3,30 @@ import { EMPTY_INPUT, type Input } from "@skate2die/protocol";
 import { createWorld, prngNext, stepWorld, type World } from "./index.ts";
 
 /**
- * Digests of whole rides, re-recorded after the ollie and crouch pop were raised by 10%.
+ * Digests of whole rides, re-recorded after air Up started a kickflip spin.
+ * Positions, crashes and finishes stayed the same; the digest includes board spin.
  * A change here means the course or the physics plays differently. Re-record only when that is intended.
  */
 const RECORDED = [
   "2dbc8948 crashes=16 finish=0 x=300.00",
   "4a83501 crashes=13 finish=0 x=113.16",
   "797e043d crashes=16 finish=0 x=140.41",
-  "10c82658 crashes=14 finish=0 x=81.37",
-  "2bfbafe3 crashes=13 finish=0 x=110.81",
+  "d3dd2638 crashes=14 finish=0 x=81.37",
+  "c96cb5a7 crashes=13 finish=0 x=110.81",
   "1f58a56f crashes=15 finish=0 x=85.17",
   "407a6751 crashes=14 finish=0 x=107.80",
-  "801aafb crashes=15 finish=0 x=83.40",
+  "b8f22e0 crashes=15 finish=0 x=83.40",
   "de8fb071 crashes=14 finish=0 x=122.05",
-  "43474265 crashes=9 finish=3662 x=418.06",
-  "da1b97a1 crashes=15 finish=0 x=300.09",
-  "95e431e2 crashes=7 finish=3103 x=418.11",
-  "96ef0b08 crashes=18 finish=0 x=140.06",
-  "38c7c939 crashes=20 finish=0 x=350.01",
+  "b34ad922 crashes=9 finish=3662 x=418.06",
+  "c2ea8c31 crashes=15 finish=0 x=300.09",
+  "1a8ba029 crashes=7 finish=3103 x=418.11",
+  "a6fa7c3f crashes=18 finish=0 x=140.06",
+  "1735b9ed crashes=20 finish=0 x=350.01",
   "c6e495e7 crashes=5 finish=2037 x=418.15",
   "5a9604f7 crashes=4 finish=1787 x=418.28",
-  "da77fda5 crashes=9 finish=3262 x=418.21",
-  "826306c9 crashes=16 finish=0 x=377.87",
-  "249e426f crashes=6 finish=2155 x=418.21",
+  "ead9c98e crashes=9 finish=3262 x=418.21",
+  "d17e672d crashes=16 finish=0 x=377.87",
+  "9794c627 crashes=6 finish=2155 x=418.21",
   "4b0653d crashes=6 finish=1651 x=418.00",
   "c2fa88ff crashes=5 finish=1763 x=418.13",
   "48cdfe31 crashes=0 finish=195 x=418.04",

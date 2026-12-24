@@ -90,7 +90,8 @@ export class Renderer {
     board.circle(-10, 14, 3.2);
     board.circle(10, 14, 3.2);
     board.fill({ color: 0x22262e });
-    board.rotation = view.boardSpin * face;
+    board.rotation = (view.boardSpin + view.boardShove * 0.9) * face;
+    board.scale.x = 1 - Math.abs(view.boardShove) * 0.35;
     board.y = view.grounded ? 0 : -popT * 6;
     board.pivot.set(0, 9);
 

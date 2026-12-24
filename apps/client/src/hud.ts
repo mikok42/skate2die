@@ -1,5 +1,5 @@
 import { TICK_HZ } from "@skate2die/content";
-import { playerSpeed, type World } from "@skate2die/sim";
+import { comboLabel, pendingScore, playerSpeed, scoreModel, type World } from "@skate2die/sim";
 
 export type FrameStats = { fps: number; frameMs: number };
 
@@ -8,11 +8,13 @@ export class Hud {
   readonly #debug: HTMLElement;
   readonly #trick: HTMLElement;
   readonly #timer: HTMLElement;
+  readonly #score: HTMLElement;
 
   constructor(root: ParentNode) {
     this.#debug = find(root, "#debug");
     this.#trick = find(root, "#trick");
     this.#timer = find(root, "#timer");
+    this.#score = find(root, "#score");
   }
 
   update(world: World, { fps, frameMs }: FrameStats): void {
@@ -27,9 +29,14 @@ export class Hud {
     const trick = trickText(world);
     this.#trick.textContent = trick.text;
     this.#trick.classList.toggle("bail", trick.bail);
+    this.#trick.classList.toggle("overlap", trick.text.includes("*"));
 
     if (world.finished) this.#timer.textContent = `FINISH ${formatRun(world.finishTicks)}`;
     else this.#timer.textContent = formatRun(world.started ? world.runTicks : 0);
+
+    this.#score.textContent = scoreText(world);
+    this.#score.classList.toggle("banked", world.score.flash === "banked" && world.score.flashTicks > 0);
+    this.#score.classList.toggle("lost", world.score.flash === "lost" && world.score.flashTicks > 0);
   }
 }
 
@@ -44,6 +51,28 @@ function formatRun(ticks: number): string {
   const m = Math.floor(total / 60);
   const s = total - m * 60;
   return `${m}:${s.toFixed(2).padStart(5, "0")}`;
+}
+
+function scoreText(world: World): string {
+  const score = world.score;
+  const pending = pendingScore(score);
+  const model = scoreModel(score.model);
+  const label = comboLabel(score, score.pendingOllie > 0);
+  const lines = [`SCORE ${score.total}`, model.label];
+  if (label) {
+    lines.push(label);
+    const extra =
+      score.model === "variety"
+        ? `×${pending.multiplier || 1}`
+        : score.model === "pairs"
+          ? `bonus ${pending.bonus.toFixed(1)}`
+          : "chain";
+    lines.push(`pending ${pending.total.toFixed(1)}  ${extra}`);
+  }
+  if (score.comboLeft > 0) lines.push(`combo ${(score.comboLeft / 64).toFixed(2)} s`);
+  if (score.flashTicks > 0 && score.flash === "banked") lines.push(`BANKED ${score.flashAmount}`);
+  if (score.flashTicks > 0 && score.flash === "lost") lines.push(`LOST ${score.flashAmount.toFixed(1)}`);
+  return lines.join("\n");
 }
 
 function trickText(w: World): { text: string; bail: boolean } {

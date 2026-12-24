@@ -34,6 +34,7 @@ import { prngNext } from "./prng.ts";
 import { Rider } from "./scripting/rider.ts";
 import { sampleGround, trackBounds } from "./terrain.ts";
 import type { PlayerState, World } from "./types.ts";
+import { bank, comboLabel, landCombo, loseCombo, noteTakeoff, tickAirTricks, tickGroundCombo } from "./scoring/combo.ts";
 import { beginCrash, respawnAtCheckpoint } from "./world.ts";
 
 function quantizePlayer(p: PlayerState): void {
@@ -48,12 +49,8 @@ function quantizePlayer(p: PlayerState): void {
   p.crouch = f(p.crouch);
 }
 
-function setCombo(p: PlayerState): void {
-  const parts: string[] = [];
-  if (p.jumping || !p.grounded) parts.push("OLLIE");
-  if (p.kickflip > 0) parts.push("KICKFLIP");
-  if (p.grabbing || p.grabTicks >= GRAB_MIN_TICKS) parts.push("GRAB");
-  p.combo = parts.join(" + ");
+function setCombo(p: PlayerState, score: World["score"]): void {
+  p.combo = comboLabel(score, p.jumping || !p.grounded);
 }
 
 function land(p: PlayerState, groundY: number, tx: number, ty: number): void {
@@ -83,6 +80,8 @@ function land(p: PlayerState, groundY: number, tx: number, ty: number): void {
     p.lastTrick = "BAIL";
     p.trickAge = 0;
     p.combo = "";
+  } else if (p.combo) {
+    p.lastTrick = p.combo;
   } else if (names.length > 0) {
     p.lastTrick = names.join(" + ");
     p.trickAge = 0;
@@ -146,31 +145,30 @@ function updateCrouch(p: PlayerState, input: Input): void {
   else p.crouch = clamp(p.crouch - CROUCH_RATE * 1.4, 0, 1);
 }
 
-function startAirTricks(p: PlayerState, input: Input): void {
-  if (p.grounded || p.bail > 0) return;
-  const kickflipChord = input.jump && (input.up || input.upPressed);
-  if (kickflipChord && p.kickflip === 0) {
-    p.kickflip = 1;
-  } else if (p.kickflip > 0 && p.kickflip < KICKFLIP_TICKS) {
-    p.kickflip += 1;
-  }
-  if (p.kickflip > 0) p.boardSpin = (p.kickflip / KICKFLIP_TICKS) * 6.2831855;
-  if (input.grab) {
-    p.grabbing = true;
-    p.grabTicks += 1;
-    p.grabPose = 1;
-  } else {
-    p.grabbing = false;
-    p.grabPose = p.grabPose * 0.8;
-  }
-  setCombo(p);
+function applyScorePose(p: PlayerState, score: World["score"]): void {
+  if (p.grounded) return;
+  p.boardSpin = score.poseFlip * 6.2831855;
+  p.grabPose = score.poseGrab;
+  p.grabbing = score.channels.hands.id === "grab";
+  if (p.grabbing) p.grabTicks = score.channels.hands.tick;
+  if (score.channels.roll.id === "kickflip") p.kickflip = Math.max(1, score.channels.roll.tick);
+  else if (score.entries.some((entry) => entry.id === "kickflip")) p.kickflip = KICKFLIP_TICKS;
+  setCombo(p, score);
 }
 
-function pushForce(input: Input, bail: number): number {
+function startAirTricks(p: PlayerState, score: World["score"]): void {
+  if (p.grounded || p.bail > 0) return;
+  if (!p.grabbing) p.grabPose = p.grabPose * 0.8;
+  setCombo(p, score);
+}
+
+function pushForce(input: Input, bail: number, air: boolean): number {
   if (bail > 0) return 0;
   let force = 0;
-  if (input.accel) force += ACCEL;
-  if (input.reverse) force -= ACCEL;
+  const accel = air && (input.left || input.right) ? input.keyAccel : input.accel;
+  const reverse = air && (input.left || input.right) ? input.keyReverse : input.reverse;
+  if (accel) force += ACCEL;
+  if (reverse) force -= ACCEL;
   return force;
 }
 
@@ -188,7 +186,7 @@ function substepGround(p: PlayerState, input: Input, track: Track): void {
     return;
   }
 
-  const drive = pushForce(input, p.bail);
+  const drive = pushForce(input, p.bail, false);
   const slope = -GRAVITY * ground.ty;
   let accel = drive + slope;
   accel -= GROUND_DRAG * p.speed * Math.abs(p.speed);
@@ -247,7 +245,7 @@ function substepAir(p: PlayerState, input: Input, track: Track): void {
   const prevX = p.x;
   const prevY = p.y;
   p.vy -= GRAVITY * SUB_DT;
-  p.vx += pushForce(input, p.bail) * AIR_CONTROL * SUB_DT;
+  p.vx += pushForce(input, p.bail, true) * AIR_CONTROL * SUB_DT;
   p.vx -= AIR_DRAG * p.vx * Math.abs(p.vx) * SUB_DT;
   p.vx = applyBrake(p.vx, input.brake && p.bail === 0, BRAKE * 0.45);
   p.vx = clamp(p.vx, -MAX_SPEED, MAX_SPEED);
@@ -357,9 +355,17 @@ export function stepWorld(world: World, input: Input, level: Level = GREY_BOX_LE
   if (p.squash > 0) p.squash -= 1;
   if (p.jumping && !p.grounded) p.ollieAge += 1;
 
+  const wasGrounded = p.grounded;
+  let tookOff = false;
   updateCrouch(p, input);
   tryJump(p, input, ground);
-  startAirTricks(p, input);
+  if (wasGrounded && !p.grounded) {
+    noteTakeoff(world.score, input, p.jumping);
+    tookOff = true;
+  }
+  if (!p.grounded) tickAirTricks(world.score, input);
+  applyScorePose(p, world.score);
+  startAirTricks(p, world.score);
 
   for (let i = 0; i < SUBSTEPS; i++) {
     if (p.grounded) substepGround(p, input, level);
@@ -375,8 +381,14 @@ export function stepWorld(world: World, input: Input, level: Level = GREY_BOX_LE
     }
   }
 
+  if (!tookOff && wasGrounded && !p.grounded) noteTakeoff(world.score, input, p.jumping);
+  if (!wasGrounded && p.grounded) landCombo(world.score);
+  else if (p.grounded) tickGroundCombo(world.score);
+
   if (fellInGap(world.player, level) || leftLevel(world.player, level)) beginCrash(world);
   stepElements(world, level);
+  if (world.crashTicks > 0) loseCombo(world.score);
+  if (world.finished) bank(world.score);
 
   nextRandom(world);
   world.tick += 1;

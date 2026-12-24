@@ -5,14 +5,15 @@ import { readdirSync, readFileSync } from "node:fs";
 
 function scriptedInput(tick: number): Input {
   return {
+    ...EMPTY_INPUT,
     accel: tick < 220,
-    reverse: false,
     brake: tick >= 400 && tick < 430,
     jump: tick >= 180 && tick < 190,
     jumpPressed: tick === 180,
     up: tick >= 184 && tick < 190,
     upPressed: tick === 184,
     grab: tick >= 188 && tick < 198,
+    grabPressed: tick === 188,
     pop: tick === 180,
   };
 }

@@ -1,7 +1,18 @@
 import { POP_WINDOW_MS } from "@skate2die/content";
 import { EMPTY_INPUT, type Input } from "@skate2die/protocol";
 
-export type Action = "accel" | "reverse" | "brake" | "jump" | "up" | "grab" | "restart";
+export type Action =
+  | "accel"
+  | "reverse"
+  | "brake"
+  | "jump"
+  | "up"
+  | "grab"
+  | "left"
+  | "right"
+  | "keyAccel"
+  | "keyReverse"
+  | "restart";
 
 export type TimedEvent = {
   action: Action;
@@ -10,9 +21,9 @@ export type TimedEvent = {
 };
 
 const KEY_MAP: Record<string, Action> = {
-  KeyD: "accel",
+  KeyD: "keyAccel",
   ArrowRight: "accel",
-  KeyA: "reverse",
+  KeyA: "keyReverse",
   ArrowLeft: "reverse",
   KeyS: "brake",
   ArrowDown: "grab",
@@ -74,6 +85,14 @@ export class InputBuffer {
       if (ev.down) {
         if (!this.held.has(ev.action)) pressed.add(ev.action);
         this.held.add(ev.action);
+        if (ev.action === "accel") {
+          if (!this.held.has("right")) pressed.add("right");
+          this.held.add("right");
+        }
+        if (ev.action === "reverse") {
+          if (!this.held.has("left")) pressed.add("left");
+          this.held.add("left");
+        }
         if (ev.action === "jump") {
           this.lastJumpPressT = ev.t;
           if (ev.t - this.lastDownReleaseT <= POP_WINDOW_MS) pop = true;
@@ -81,6 +100,8 @@ export class InputBuffer {
       } else {
         if (this.held.has(ev.action)) released.add(ev.action);
         this.held.delete(ev.action);
+        if (ev.action === "accel") this.held.delete("right");
+        if (ev.action === "reverse") this.held.delete("left");
         if (ev.action === "grab") {
           this.lastDownReleaseT = ev.t;
           if (ev.t - this.lastJumpPressT <= POP_WINDOW_MS) pop = true;
@@ -89,14 +110,21 @@ export class InputBuffer {
     }
     this.restartPressed = pressed.has("restart");
     return {
-      accel: this.held.has("accel") || pressed.has("accel"),
-      reverse: this.held.has("reverse") || pressed.has("reverse"),
+      accel: this.held.has("accel") || pressed.has("accel") || this.held.has("keyAccel") || pressed.has("keyAccel"),
+      reverse: this.held.has("reverse") || pressed.has("reverse") || this.held.has("keyReverse") || pressed.has("keyReverse"),
       brake: this.held.has("brake") || pressed.has("brake"),
       jump: this.held.has("jump") || pressed.has("jump"),
       jumpPressed: pressed.has("jump"),
       up: this.held.has("up") || pressed.has("up"),
       upPressed: pressed.has("up"),
       grab: this.held.has("grab") || pressed.has("grab"),
+      grabPressed: pressed.has("grab"),
+      left: this.held.has("left") || pressed.has("left"),
+      leftPressed: pressed.has("left"),
+      right: this.held.has("right") || pressed.has("right"),
+      rightPressed: pressed.has("right"),
+      keyAccel: this.held.has("keyAccel") || pressed.has("keyAccel"),
+      keyReverse: this.held.has("keyReverse") || pressed.has("keyReverse"),
       pop,
     };
   }

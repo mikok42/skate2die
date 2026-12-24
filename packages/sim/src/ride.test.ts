@@ -57,19 +57,20 @@ describe("ride", () => {
     expect(world.player.combo).toContain("KICKFLIP");
   });
 
-  it("Arrow Up alone in the air does not start a kickflip", () => {
+  it("Arrow Up alone in the air starts a kickflip", () => {
     const world = createWorld(1);
     for (let i = 0; i < 40; i++) stepWorld(world, hold({ accel: true }));
     stepWorld(world, hold({ jump: true, jumpPressed: true }));
     stepWorld(world, hold({ up: true, upPressed: true }));
-    expect(world.player.kickflip).toBe(0);
+    expect(world.player.kickflip).toBeGreaterThan(0);
+    expect(world.score.channels.roll.id).toBe("kickflip");
   });
 
   it("Arrow Down in the air grabs while held", () => {
     const world = createWorld(1);
     for (let i = 0; i < 40; i++) stepWorld(world, hold({ accel: true }));
     stepWorld(world, hold({ jump: true, jumpPressed: true }));
-    stepWorld(world, hold({ grab: true }));
+    stepWorld(world, hold({ grab: true, grabPressed: true }));
     expect(world.player.grabbing).toBe(true);
     expect(world.player.combo).toContain("GRAB");
     stepWorld(world, hold({}));

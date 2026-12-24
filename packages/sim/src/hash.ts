@@ -34,12 +34,13 @@ function mixStr(hash: number, s: string): number {
   return h >>> 0;
 }
 
-type Data = number | boolean | string | readonly Data[] | { readonly [key: string]: Data };
+type Data = number | boolean | string | null | readonly Data[] | { readonly [key: string]: Data };
 
 function mixData(hash: number, data: Data): number {
   if (typeof data === "number") return mix(hash, data);
   if (typeof data === "boolean") return mixInt(hash, data ? 1 : 0);
   if (typeof data === "string") return mixStr(hash, data);
+  if (data === null) return mixInt(hash, 0);
   return Object.values(data).reduce<number>(mixData, hash);
 }
 
@@ -80,5 +81,6 @@ export function hashWorld(world: World): string {
   h = mixInt(h, world.finishTicks);
   h = mixInt(h, world.crashTicks);
   h = mixData(h, world.elements);
+  h = mixData(h, world.score);
   return h.toString(16).padStart(8, "0");
 }

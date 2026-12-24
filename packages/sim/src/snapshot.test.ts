@@ -49,4 +49,11 @@ describe("world with scripted elements", () => {
     other.elements[3]!.behaviours[0]!.age = 7;
     expect(hashWorld(other)).not.toBe(hashWorld(world));
   });
+
+  it("the hash covers score state", () => {
+    const world = createWorld(5, LEVEL);
+    const other = cloneWorld(world);
+    other.score.total = 12;
+    expect(hashWorld(other)).not.toBe(hashWorld(world));
+  });
 });

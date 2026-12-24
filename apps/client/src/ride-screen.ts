@@ -1,9 +1,15 @@
 import { TICK_DT } from "@skate2die/content";
-import type { Level } from "@skate2die/sim";
+import type { Level, ScoreModelId } from "@skate2die/sim";
 import type { Hud } from "./hud.ts";
 import { InputBuffer } from "./input.ts";
 import type { Renderer } from "./render.ts";
 import { Ride } from "./ride.ts";
+
+const MODEL_KEYS: Record<string, ScoreModelId> = {
+  Digit1: "variety",
+  Digit2: "chain",
+  Digit3: "pairs",
+};
 
 const MAX_FRAME_SECONDS = 0.1;
 const FPS_WINDOW_MS = 250;
@@ -27,7 +33,13 @@ export class RideScreen {
     const input = new InputBuffer();
     input.bind(window, session.signal);
     this.#renderer.showLevel(level);
-    this.#run(new Ride(level), input, session.signal);
+    const ride = new Ride(level);
+    window.addEventListener("keydown", (event) => {
+      const model = MODEL_KEYS[event.code];
+      if (!model || event.repeat) return;
+      ride.restart(model);
+    }, { signal: session.signal });
+    this.#run(ride, input, session.signal);
   }
 
   stop(): void {

@@ -1,4 +1,6 @@
 import type { ElementState } from "./level/placed-element.ts";
+import type { ScoreState } from "./scoring/combo.ts";
+import type { ScoreModelId } from "./scoring/models.ts";
 
 export type TrickId = "ollie" | "kickflip" | "grab";
 
@@ -44,4 +46,7 @@ export type World = {
   crashTicks: number;
   /** In the order of the level's elements. */
   elements: ElementState[];
+  score: ScoreState;
 };
+
+export type { ScoreModelId };

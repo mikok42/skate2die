@@ -78,6 +78,25 @@ describe("input buffer", () => {
     expect(input.jumpPressed).toBe(true);
   });
 
+  it("Arrow Right is both a push and a shove-it press", () => {
+    const buf = new InputBuffer();
+    buf.push("accel", true, 2);
+    const input = buf.sample(16);
+    expect(input.accel).toBe(true);
+    expect(input.right).toBe(true);
+    expect(input.rightPressed).toBe(true);
+    expect(input.keyAccel).toBe(false);
+  });
+
+  it("D pushes without counting as an arrow trick", () => {
+    const buf = new InputBuffer();
+    buf.push("keyAccel", true, 2);
+    const input = buf.sample(16);
+    expect(input.accel).toBe(true);
+    expect(input.keyAccel).toBe(true);
+    expect(input.right).toBe(false);
+  });
+
   it("restart is a one-tick press", () => {
     const buf = new InputBuffer();
     buf.push("restart", true, 1);
