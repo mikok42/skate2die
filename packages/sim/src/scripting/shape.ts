@@ -6,6 +6,8 @@ export type Bounds = { left: number; right: number; bottom: number; top: number 
 export interface Shape {
   /** Area that stands for the shape in the editor. */
   readonly bounds: Bounds;
+  /** How far below the origin the shape reaches, when that is more than `bounds` shows. */
+  readonly radius?: number;
   /** `rider` is the rider's position in the element's frame. */
   touches(rider: Point): boolean;
 }
@@ -39,5 +41,21 @@ export class Gate implements Shape {
 
   touches({ x }: Point): boolean {
     return x >= this.bounds.left && x <= this.bounds.right;
+  }
+}
+
+/** Everything within a radius below the origin. */
+export class Reach implements Shape {
+  readonly bounds: Bounds;
+  readonly radius: number;
+
+  /** `bounds` is the area of the picture. */
+  constructor(radius: number, bounds: Bounds) {
+    this.radius = radius;
+    this.bounds = bounds;
+  }
+
+  touches({ x, y }: Point): boolean {
+    return y < 0 && x * x + y * y <= this.radius * this.radius;
   }
 }

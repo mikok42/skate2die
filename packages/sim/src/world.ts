@@ -6,7 +6,7 @@ import { f } from "./math.ts";
 import { sampleGround } from "./terrain.ts";
 import { cloneScore, createScore } from "./scoring/combo.ts";
 import type { ScoreModelId } from "./scoring/models.ts";
-import type { PlayerState, World } from "./types.ts";
+import type { PlayerState, RopeState, World } from "./types.ts";
 
 export function createPlayer(level: Level = GREY_BOX_LEVEL, spawnX = level.spawnX): PlayerState {
   const ground = sampleGround(level, spawnX);
@@ -39,6 +39,10 @@ export function createPlayer(level: Level = GREY_BOX_LEVEL, spawnX = level.spawn
   };
 }
 
+export function createRope(): RopeState {
+  return { hook: null, length: 0, fling: 0 };
+}
+
 export function createWorld(seed = 1, level: Level = GREY_BOX_LEVEL, model: ScoreModelId = "variety"): World {
   const s = seed >>> 0 || 1;
   return {
@@ -54,6 +58,7 @@ export function createWorld(seed = 1, level: Level = GREY_BOX_LEVEL, model: Scor
     crashTicks: 0,
     elements: level.elements.map((element) => element.initialState()),
     score: createScore(model),
+    rope: createRope(),
   };
 }
 
@@ -71,6 +76,7 @@ export function cloneWorld(world: World): World {
     crashTicks: world.crashTicks,
     elements: world.elements.map(cloneElementState),
     score: cloneScore(world.score),
+    rope: { ...world.rope },
   };
 }
 
@@ -84,6 +90,7 @@ export function beginCrash(world: World): void {
   world.player.speed = 0;
   world.player.vx = 0;
   world.player.vy = 0;
+  world.rope = createRope();
 }
 
 export function respawnAtCheckpoint(world: World, level: Level = GREY_BOX_LEVEL): void {

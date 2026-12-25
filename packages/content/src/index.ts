@@ -33,4 +33,9 @@ export {
   CROUCH_RATE,
   CRASH_TICKS,
   FALL_Y,
+  ROPE_MIN_LENGTH,
+  ROPE_REEL_SPEED,
+  ROPE_CUSHION,
+  ROPE_PUMP,
+  ROPE_PUMP_TOP_SPEED,
 } from "./tuning.ts";

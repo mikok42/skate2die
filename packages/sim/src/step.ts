@@ -31,11 +31,12 @@ import { GREY_BOX_LEVEL } from "./level/grey-box.ts";
 import type { Level } from "./level/level.ts";
 import { clamp, f } from "./math.ts";
 import { prngNext } from "./prng.ts";
+import { Rope } from "./rope.ts";
 import { Rider } from "./scripting/rider.ts";
 import { sampleGround, trackBounds } from "./terrain.ts";
 import type { PlayerState, World } from "./types.ts";
 import { bank, comboLabel, landCombo, loseCombo, noteHighOllie, notePeak, noteTakeoff, tickAirTricks, tickScore, unfinishedLandingBails } from "./scoring/combo.ts";
-import { beginCrash, respawnAtCheckpoint } from "./world.ts";
+import { beginCrash, createRope, respawnAtCheckpoint } from "./world.ts";
 
 function quantizePlayer(p: PlayerState): void {
   p.x = f(p.x);
@@ -243,19 +244,28 @@ function hitPlatformSide(p: PlayerState, prevX: number): void {
   if (Math.abs(p.vx) > 0.15) p.facing = p.vx > 0 ? 1 : -1;
 }
 
-function substepAir(p: PlayerState, input: Input, track: Track, score: World["score"]): void {
-  const prevX = p.x;
-  const prevY = p.y;
+function fly(p: PlayerState, input: Input, rope: Rope): void {
   p.vy -= GRAVITY * SUB_DT;
   p.vx += pushForce(input, p.bail, true) * AIR_CONTROL * SUB_DT;
   p.vx -= AIR_DRAG * p.vx * Math.abs(p.vx) * SUB_DT;
   p.vx = applyBrake(p.vx, input.brake && p.bail === 0, BRAKE * 0.45);
-  p.vx = clamp(p.vx, -MAX_SPEED, MAX_SPEED);
+  p.vx = clamp(p.vx, -rope.airSpeedLimit, rope.airSpeedLimit);
   if (p.vx > 0.15) p.facing = 1;
   if (p.vx < -0.15) p.facing = -1;
 
   p.x += p.vx * SUB_DT;
   p.y += p.vy * SUB_DT;
+}
+
+function substepAir(p: PlayerState, input: Input, track: Track, score: World["score"], rope: Rope): void {
+  const prevX = p.x;
+  const prevY = p.y;
+  if (rope.isTaut) {
+    rope.swing(input);
+  } else {
+    fly(p, input, rope);
+    rope.takeUp();
+  }
 
   const ground = sampleGround(track, p.x);
   if (!ground) return;
@@ -268,7 +278,10 @@ function substepAir(p: PlayerState, input: Input, track: Track, score: World["sc
   const steepRise = !!prevGround && ground.y - prevGround.y > 0.45;
   const cameDownOntoTop = prevFeet >= ground.y - 0.08 && prevY >= top - 0.12;
 
-  if (p.vy <= 0 && cameDownOntoTop && p.y <= top) {
+  // A swing can also meet a rising slope on its way up.
+  const isFalling = p.vy <= 0 || (rope.isCaught && p.vy * ground.tx < p.vx * ground.ty);
+
+  if (isFalling && cameDownOntoTop && p.y <= top) {
     land(p, ground.y, ground.tx, ground.ty, unfinishedLandingBails(score));
     return;
   }
@@ -320,6 +333,11 @@ function stepElements(world: World, level: Level): void {
   level.elements.forEach((element, i) => element.step(world.elements[i]!, surroundings));
 }
 
+/** On the rope the arrows swing, so they start no tricks. After letting go they need a new press. */
+function withoutPresses(input: Input): Input {
+  return { ...input, jumpPressed: false, upPressed: false, grabPressed: false, leftPressed: false, rightPressed: false };
+}
+
 function nextRandom(world: World): number {
   const { state, value } = prngNext(world.rng);
   world.rng = state;
@@ -347,6 +365,7 @@ export function stepWorld(world: World, input: Input, level: Level = GREY_BOX_LE
   if (world.started) world.runTicks += 1;
 
   const p = world.player;
+  const rope = new Rope(world, level);
   const ground = sampleGround(level, p.x);
 
   if (p.trickAge < 1000) p.trickAge += 1;
@@ -362,18 +381,19 @@ export function stepWorld(world: World, input: Input, level: Level = GREY_BOX_LE
   tickScore(world.score);
   updateCrouch(p, input);
   tryJump(p, input, ground);
+  rope.hold(input.rope);
   if (wasGrounded && !p.grounded) {
     noteTakeoff(world.score, input, p.jumping, p.y, p.popped);
     tookOff = true;
   }
   if (p.popped) noteHighOllie(world.score);
-  if (!p.grounded) tickAirTricks(world.score, input);
+  if (!p.grounded) tickAirTricks(world.score, rope.isCaught ? withoutPresses(input) : input);
   applyScorePose(p, world.score);
   startAirTricks(p, world.score);
 
   for (let i = 0; i < SUBSTEPS; i++) {
     if (p.grounded) substepGround(p, input, level);
-    else substepAir(p, input, level, world.score);
+    else substepAir(p, input, level, world.score, rope);
   }
 
   if (p.grounded) {
@@ -390,9 +410,12 @@ export function stepWorld(world: World, input: Input, level: Level = GREY_BOX_LE
     notePeak(world.score, p.y);
     setCombo(p, world.score);
   }
-  if (!wasGrounded && p.grounded) landCombo(world.score, p.lastTrick === "BAIL" && p.trickAge === 0);
+  if (!wasGrounded && p.grounded) {
+    landCombo(world.score, p.lastTrick === "BAIL" && p.trickAge === 0);
+    world.rope = createRope();
+  }
 
-  if (fellInGap(world.player, level) || leftLevel(world.player, level)) beginCrash(world);
+  if ((!rope.isCaught && fellInGap(world.player, level)) || leftLevel(world.player, level)) beginCrash(world);
   stepElements(world, level);
   if (world.crashTicks > 0) loseCombo(world.score);
   if (world.finished) bank(world.score);

@@ -1,4 +1,4 @@
-import type { Track } from "@skate2die/content";
+import type { Point, Track } from "@skate2die/content";
 import { BEHAVIOURS } from "../behaviours/index.ts";
 import { ELEMENTS } from "../elements/index.ts";
 import type { AnyBehaviour } from "../scripting/behaviour.ts";
@@ -48,6 +48,11 @@ export class PlacedElement {
       own: this.element.initialState(),
       behaviours: this.#behaviours.map((behaviour) => behaviour.initialState()),
     };
+  }
+
+  /** Where the element's origin is now. */
+  position({ dx, dy }: PlacementState): Point {
+    return { x: this.frame.x + dx, y: this.frame.y + dy };
   }
 
   /** Runs one tick: the element's own hooks first, then its behaviours in the order the level lists them. */

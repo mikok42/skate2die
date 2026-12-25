@@ -34,3 +34,14 @@ export const LAND_SQUASH_TICKS = 10;
 export const CROUCH_RATE = 0.22;
 export const CRASH_TICKS = 36;
 export const FALL_Y = -4;
+
+/** The rope reels in to this length, no further. */
+export const ROPE_MIN_LENGTH = 2.5;
+/** How fast the rope takes in its slack, in m/s. */
+export const ROPE_REEL_SPEED = 16;
+/** How hard a rope going taut turns the rider onto the swing, in m/s². Lower is softer and gives more rope. */
+export const ROPE_CUSHION = 120;
+/** Sideways push of Left and Right on a taut rope, in m/s². */
+export const ROPE_PUMP = 7;
+/** Pumping adds nothing to a swing that is this fast at its bottom, in m/s. */
+export const ROPE_PUMP_TOP_SPEED = 20;

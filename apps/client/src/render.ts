@@ -5,6 +5,10 @@ import { BoardLean, screenLean } from "./board-lean.ts";
 import { LevelView } from "./level-view.ts";
 import { PIXELS_PER_METRE as SCALE } from "./pixi-brush.ts";
 import type { RideView } from "./ride.ts";
+import { RopeView } from "./rope-view.ts";
+
+/** The raised hand on the rope, in the rider's own pixels. */
+const HAND = { x: 5, y: -34 };
 
 export class Renderer {
   readonly app: Application;
@@ -18,6 +22,7 @@ export class Renderer {
   private camY = 5;
   private level: Level | null = null;
   private lean = new BoardLean();
+  private ropeView = new RopeView();
   private lastDraw = 0;
 
   private constructor(app: Application) {
@@ -37,7 +42,7 @@ export class Renderer {
     const renderer = new Renderer(app);
     renderer.rider.addChild(renderer.boardGfx);
     renderer.rider.addChild(renderer.bodyGfx);
-    renderer.worldLayer.addChild(renderer.rider);
+    renderer.worldLayer.addChild(renderer.ropeView.graphics, renderer.rider);
     app.stage.addChild(renderer.sky);
     app.stage.addChild(renderer.worldLayer);
     renderer.drawSky();
@@ -51,6 +56,7 @@ export class Renderer {
     this.worldLayer.addChildAt(this.levelView.container, 0);
     this.camX = level.spawnX;
     this.lean.reset();
+    this.ropeView.reset();
   }
 
   private drawSky(): void {
@@ -122,6 +128,11 @@ export class Renderer {
       body.stroke({ width: 3, color: 0xf0c9a0 });
     }
 
+    if (view.rope.anchor) {
+      body.moveTo(4, -8 + lower).lineTo(HAND.x, HAND.y);
+      body.stroke({ width: 3, color: 0xf0c9a0, cap: "round" });
+    }
+
     if (popT > 0.05 && !view.grounded) {
       body.rect(-3, 2, 6, 8);
       body.fill({ color: 0x8ecae6 });
@@ -136,5 +147,7 @@ export class Renderer {
     this.rider.scale.y = 1 - squashT * 0.28;
     const lean = screenLean(slope);
     this.rider.rotation = crashed ? 1.1 * face : lean + (view.grounded ? 0 : -view.boardSpin * 0.08 * face);
+    this.rider.updateLocalTransform();
+    this.ropeView.draw(view, this.rider.localTransform.apply(HAND), dt);
   }
 }

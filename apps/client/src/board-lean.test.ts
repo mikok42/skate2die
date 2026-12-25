@@ -18,6 +18,7 @@ function view(partial: Partial<ViewState>): ViewState {
     squash: 0,
     grounded: true,
     bail: 0,
+    rope: { anchor: null, slack: 0, target: null },
     ...partial,
   };
 }
@@ -62,6 +63,19 @@ describe("board lean", () => {
     expect(lean.angle).toBeCloseTo(groundAngle(GREY_BOX_LEVEL, 24), 2);
     for (let i = 0; i < 24; i++) lean.update(GREY_BOX_LEVEL, view({ x: 35, grounded: true }), 1 / 60);
     expect(lean.angle).toBeCloseTo(groundAngle(GREY_BOX_LEVEL, 35), 2);
+  });
+
+  it("hangs from the rope, and goes over the top without spinning back", () => {
+    const lean = new BoardLean();
+    const swingTo = (x: number, y: number) => {
+      const rope = { anchor: { x: 50, y: 10 }, slack: 0, target: null };
+      for (let i = 0; i < 60; i++) lean.update(GREY_BOX_LEVEL, view({ x, y, grounded: false, rope }), 1 / 60);
+      return lean.angle;
+    };
+    expect(swingTo(50, 5)).toBeCloseTo(0, 2);
+    expect(swingTo(55, 5)).toBeCloseTo(Math.PI / 4, 2);
+    expect(swingTo(51, 15)).toBeGreaterThan(2.5);
+    expect(swingTo(49, 15)).toBeLessThan(-2.5);
   });
 
   it("keeps the take-off angle in the air, then turns toward the landing", () => {

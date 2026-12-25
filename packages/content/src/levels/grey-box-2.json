@@ -28,6 +28,9 @@
     {"id":"checkpoint-4","type":"checkpoint","x":216,"y":3.971,"props":{},"behaviours":[]},
     {"id":"checkpoint-5","type":"checkpoint","x":300,"y":2.61,"props":{},"behaviours":[]},
     {"id":"checkpoint-6","type":"checkpoint","x":388,"y":3.4,"props":{},"behaviours":[]},
-    {"id":"finish-line-1","type":"finish-line","x":418,"y":3.4,"props":{},"behaviours":[]}
+    {"id":"finish-line-1","type":"finish-line","x":418,"y":3.4,"props":{},"behaviours":[]},
+    {"id":"grapple-hook-1","type":"grapple-hook","x":115.1,"y":9.1,"props":{"range":9},"behaviours":[]},
+    {"id":"grapple-hook-2","type":"grapple-hook","x":282.6,"y":9.7,"props":{"range":9},"behaviours":[]},
+    {"id":"grapple-hook-3","type":"grapple-hook","x":374.8,"y":9.9,"props":{"range":9},"behaviours":[]}
   ]
 }

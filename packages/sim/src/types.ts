@@ -31,6 +31,15 @@ export type PlayerState = {
   combo: string;
 };
 
+export type RopeState = {
+  /** Index of the caught hook in the level's elements. */
+  hook: number | null;
+  /** How far from the hook the rider can get. */
+  length: number;
+  /** Sideways speed the last swing gave the rider. Until touchdown, the air speed limit does not cut below it. */
+  fling: number;
+};
+
 /** Everything that changes during a ride. Plain JSON, so it can be stored, sent and restored. */
 export type World = {
   tick: number;
@@ -47,6 +56,7 @@ export type World = {
   /** In the order of the level's elements. */
   elements: ElementState[];
   score: ScoreState;
+  rope: RopeState;
 };
 
 export type { ScoreModelId };

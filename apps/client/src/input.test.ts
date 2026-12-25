@@ -97,6 +97,15 @@ describe("input buffer", () => {
     expect(input.right).toBe(false);
   });
 
+  it("holds the rope until its key is released", () => {
+    const buf = new InputBuffer();
+    buf.push("rope", true, 2);
+    expect(buf.sample(16).rope).toBe(true);
+    expect(buf.sample(32).rope).toBe(true);
+    buf.push("rope", false, 40);
+    expect(buf.sample(48).rope).toBe(false);
+  });
+
   it("restart is a one-tick press", () => {
     const buf = new InputBuffer();
     buf.push("restart", true, 1);

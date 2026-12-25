@@ -1,5 +1,5 @@
 import { EMPTY_INPUT, type Input } from "@skate2die/protocol";
-import { cloneWorld, createWorld, type ElementState, type Level, lerp, type ScoreModelId, stepWorld, type World } from "@skate2die/sim";
+import { cloneWorld, createWorld, type ElementState, type Level, lerp, Rope, type ScoreModelId, stepWorld, type World } from "@skate2die/sim";
 import { interpolateView, snapshotView, type ViewState } from "./view-state.ts";
 
 export type RideView = {
@@ -41,8 +41,8 @@ export class Ride {
     stepWorld(next, this.#input, this.level);
     return {
       rider: interpolateView(
-        snapshotView(now.player, now.score.poseShove),
-        snapshotView(next.player, next.score.poseShove),
+        snapshotView(now.player, new Rope(now, this.level), now.score.poseShove),
+        snapshotView(next.player, new Rope(next, this.level), next.score.poseShove),
         alpha,
       ),
       elements: now.elements.map((state, i) => ({

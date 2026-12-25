@@ -103,6 +103,13 @@ export class Overlay implements Preview {
     this.#graphics.poly([head.x - 3, head.y - 5, head.x + 5, head.y, head.x - 3, head.y + 5]).fill({ color: INK });
   }
 
+  #reach(origin: Point, radius: number, color: number, width: number): void {
+    const { x, y } = this.#camera.toScreen(origin);
+    const size = radius * this.#camera.zoom;
+    this.#graphics.moveTo(x + size, y).arc(x, y, size, 0, Math.PI).closePath();
+    this.#graphics.fill({ color, alpha: 0.08 }).stroke({ width, color, alpha: 0.5 });
+  }
+
   #outline(level: Level, id: string, color: number, width: number): void {
     const { element, frame } = level.elements.find((placed) => placed.id === id)!;
     const { left, right, bottom, top } = element.shape.bounds;
@@ -117,5 +124,6 @@ export class Overlay implements Preview {
       return [x, y];
     });
     this.#graphics.poly(outline).fill({ color, alpha: 0.08 }).stroke({ width, color, alpha: 0.9 });
+    if (element.shape.radius) this.#reach(frame, element.shape.radius, color, width);
   }
 }

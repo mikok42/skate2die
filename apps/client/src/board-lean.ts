@@ -4,6 +4,7 @@ import type { ViewState } from "./view-state.ts";
 
 const GROUND_RATE = 18;
 const AIR_RATE = 7;
+const SWING_RATE = 14;
 const LANDING_LOOKAHEAD = 90;
 const LANDING_TURN_SECONDS = 0.45;
 
@@ -30,6 +31,11 @@ export class BoardLean {
       this.#angle = approach(this.#angle, target, GROUND_RATE, step);
       if (!this.#wasGrounded) this.#angle = approach(this.#angle, target, GROUND_RATE * 2, step);
       this.#takeoff = this.#angle;
+    } else if (view.rope.anchor) {
+      const { x, y } = view.rope.anchor;
+      const target = Math.atan2(view.x - x, y - view.y);
+      // The shorter way round, so that a loop over the top does not spin back.
+      this.#angle = wrap(approach(this.#angle, this.#angle + wrap(target - this.#angle), SWING_RATE, step));
     } else {
       if (this.#wasGrounded) this.#takeoff = this.#angle;
       const landing = predictLanding(level, view);
@@ -55,6 +61,10 @@ export function screenLean(angle: number): number {
 function airTarget(takeoff: number, landing: { angle: number; remain: number }): number {
   const turn = Math.max(0, Math.min(1, 1 - landing.remain / LANDING_TURN_SECONDS));
   return takeoff + (landing.angle - takeoff) * turn;
+}
+
+function wrap(angle: number): number {
+  return angle - Math.round(angle / (2 * Math.PI)) * 2 * Math.PI;
 }
 
 function approach(current: number, target: number, rate: number, dt: number): number {

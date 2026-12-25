@@ -1,4 +1,5 @@
-import { lerp, type PlayerState } from "@skate2die/sim";
+import type { Point } from "@skate2die/content";
+import { lerp, type PlayerState, type Rope } from "@skate2die/sim";
 
 export type ViewState = {
   x: number;
@@ -14,9 +15,11 @@ export type ViewState = {
   squash: number;
   grounded: boolean;
   bail: number;
+  /** `target` is the hook that the rope key would catch. */
+  rope: { anchor: Point | null; slack: number; target: Point | null };
 };
 
-export function snapshotView(p: PlayerState, boardShove = 0): ViewState {
+export function snapshotView(p: PlayerState, rope: Rope, boardShove = 0): ViewState {
   return {
     x: p.x,
     y: p.y,
@@ -31,6 +34,7 @@ export function snapshotView(p: PlayerState, boardShove = 0): ViewState {
     squash: p.squash,
     grounded: p.grounded,
     bail: p.bail,
+    rope: { anchor: rope.anchor, slack: rope.slack, target: rope.target },
   };
 }
 
@@ -49,5 +53,6 @@ export function interpolateView(a: ViewState, b: ViewState, t: number): ViewStat
     squash: lerp(a.squash, b.squash, t),
     grounded: b.grounded,
     bail: b.bail,
+    rope: { ...b.rope, slack: lerp(a.rope.slack, b.rope.slack, t) },
   };
 }

@@ -82,5 +82,6 @@ export function hashWorld(world: World): string {
   h = mixInt(h, world.crashTicks);
   h = mixData(h, world.elements);
   h = mixData(h, world.score);
+  h = mixData(h, world.rope);
   return h.toString(16).padStart(8, "0");
 }

@@ -1,5 +1,6 @@
 export { createWorld, cloneWorld, createPlayer, respawnAtCheckpoint } from "./world.ts";
 export { stepWorld, playerSpeed } from "./step.ts";
+export { Rope } from "./rope.ts";
 export { hashWorld } from "./hash.ts";
 export { sampleGround, trackBounds } from "./terrain.ts";
 export { prngNext } from "./prng.ts";

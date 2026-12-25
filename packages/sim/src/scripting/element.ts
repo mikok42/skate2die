@@ -17,6 +17,11 @@ export type Body = "obstacle" | "surface" | "trigger";
 export abstract class Element<F extends Fields = Fields, S extends ScriptState = NoState> extends Script<F, S> {
   abstract get shape(): Shape;
 
+  /** Whether the rider's rope can catch the element. It ties to the origin, from anywhere the shape is touched. */
+  get holdsRope(): boolean {
+    return false;
+  }
+
   /** Draws the element around its origin, the bottom centre. Must not change `state`. */
   abstract paint(brush: Brush, state: Readonly<S>): void;
 }

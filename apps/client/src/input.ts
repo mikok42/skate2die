@@ -12,6 +12,7 @@ export type Action =
   | "right"
   | "keyAccel"
   | "keyReverse"
+  | "rope"
   | "restart";
 
 export type TimedEvent = {
@@ -29,6 +30,7 @@ const KEY_MAP: Record<string, Action> = {
   ArrowDown: "grab",
   Space: "jump",
   ArrowUp: "up",
+  KeyE: "rope",
   KeyR: "restart",
 };
 
@@ -126,6 +128,7 @@ export class InputBuffer {
       keyAccel: this.held.has("keyAccel") || pressed.has("keyAccel"),
       keyReverse: this.held.has("keyReverse") || pressed.has("keyReverse"),
       pop,
+      rope: this.held.has("rope") || pressed.has("rope"),
     };
   }
 }

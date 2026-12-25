@@ -39,6 +39,8 @@ npm run typecheck
 | Shove-it | Arrow Right while airborne |
 | Grab (hold) | Arrow Down while airborne |
 | Steer in the air | A and D |
+| Swing on a rope | Hold E in the air near a hook, release to let go |
+| Swing harder | Left and Right, or A and D, on the rope |
 | Restart | R |
 | Scoring model: Variety, Chain, Pairs | 1, 2, 3. Starts a new run |
 | Pause, or back to the ride | Esc |
@@ -46,6 +48,8 @@ npm run typecheck
 An arrow already held at take-off does nothing in the air until it is pressed again. A grab, a flip and a shove-it can run at the same time; the game marks the overlap with a star and it scores 1.5 times as much. Variety is the default scoring: the tricks of one flight are summed, multiplied by how many different tricks they are, then multiplied by the streak. The streak counts cleanly landed kickflips, heelflips, shove-its and grabs. Its multiplier is 1 + 0.25 × (streak − 1), capped at ×4. A plain ollie adds 10, and a timed crouch jump adds 30 as a high ollie. Both stay outside the multiplier and do not keep the streak alive. The same trick again in the streak is worth half, then a quarter, and so on. The streak ends on a crash, on a trick that is not finished at landing, and after 4 seconds without a trick. A crash or a bail loses the points of that flight, including the jump. Points already banked stay. Any trick that is not finished before landing is a bail: the same 28 ticks, speed to 35%, and BAIL on screen, with no crash. A grab held long enough and still held at touchdown is a good landing. After a jump lands, including a bail, the screen shows the height from take-off to the highest point, in metres with one decimal. A crash and a roll off an edge do not show a height.
 
 The grey-box course has kickers, drops, crouch-pop gaps, narrow landings, and crates, cones, and barriers. Hitting an obstacle or falling into a gap is a short crash, then respawn at the last checkpoint flag. The finish line stops the run timer.
+
+Three hooks hang over the widest gaps as an optional line. A hook in reach glows. The rope keeps the rider's speed: it turns the fall into a swing, and letting go throws the rider along it. On the rope the arrows swing instead of starting tricks. Everything from take-off to touchdown is one flight, and the rope itself gives no points. A crash or a landing lets go of it. The rope is tuned by the `ROPE_` constants in `packages/content/src/tuning.ts`; the range is a property of each hook.
 
 Debug overlay: fps, frame time, tick, speed.
 
@@ -126,6 +130,8 @@ The palette button, its picture and the property panel come from the class. `typ
 | `onContactStart`, `onContact`, `onContactEnd` | First tick, every tick, and after the end of a touch | All |
 | `onCollision` | The rider ran into it | `obstacle` |
 | `onTriggerEnter`, `onTriggerExit` | The rider entered or left the zone | `trigger` |
+
+An element whose `holdsRope` is true can be caught with the rope from anywhere its shape is touched.
 
 `surface` elements lie on the ground and follow its slope. They get the contact hooks.
 

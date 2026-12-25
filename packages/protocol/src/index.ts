@@ -1,4 +1,4 @@
-export const PROTOCOL_VERSION = 3;
+export const PROTOCOL_VERSION = 4;
 
 export type Input = {
   accel: boolean;
@@ -18,6 +18,8 @@ export type Input = {
   keyAccel: boolean;
   keyReverse: boolean;
   pop: boolean;
+  /** Held to catch a hook and swing. */
+  rope: boolean;
 };
 
 export const EMPTY_INPUT: Input = {
@@ -37,4 +39,5 @@ export const EMPTY_INPUT: Input = {
   keyAccel: false,
   keyReverse: false,
   pop: false,
+  rope: false,
 };
