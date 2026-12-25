@@ -79,7 +79,25 @@ describe("editor", () => {
       editor.tool.press(pointer(x, y));
       editor.tool.release();
     }
-    expect(editor.data.terrain[1]).toEqual([{ x: 45, y: 3 }, { x: 50, y: 3 }, { x: 55, y: 5 }]);
+    expect(editor.data.terrain[1]!.points).toEqual([{ x: 45, y: 3 }, { x: 50, y: 3 }, { x: 55, y: 5 }]);
+    expect(editor.data.terrain[1]!.colour).toBe(editor.data.terrain[0]!.colour);
+  });
+
+  it("keeps existing ground colours when a section is drawn on the left, and undo restores them", () => {
+    const editor = new Editor();
+    const before = editor.data.terrain.map((section) => section.colour);
+    editor.use(new TerrainTool(editor));
+    editor.tool.press(pointer(-8, 2));
+    editor.tool.release();
+    editor.tool.press(pointer(0, 2));
+    editor.tool.release();
+    expect(editor.data.terrain).toHaveLength(2);
+    expect(editor.data.terrain[0]!.colour).toBe(before[0]);
+    expect(editor.data.terrain[1]!.colour).toBe(before[0]);
+    editor.undo();
+    expect(editor.data.terrain.map((section) => section.colour)).toEqual(before);
+    editor.redo();
+    expect(editor.data.terrain[1]!.colour).toBe(before[0]);
   });
 
   it("knows whether the level differs from its file", () => {

@@ -41,7 +41,7 @@ describe("level validation", () => {
 
   it.each<[string, unknown, string]>([
     ["not an object", [], "format"],
-    ["another format version", { ...VALID, format: 2 }, "format"],
+    ["another format version", { ...VALID, format: 3 }, "format"],
     ["a bad id", { ...VALID, id: "../evil" }, "id"],
     ["an empty name", { ...VALID, name: " " }, "name"],
     ["an unknown key", { ...VALID, script: "alert(1)" }, "level.script"],
@@ -72,6 +72,31 @@ describe("level validation", () => {
   it("survives saving and loading", () => {
     const level = parseLevel(VALID);
     expect(parseLevel(JSON.parse(serializeLevel(level)))).toEqual(level);
+  });
+
+  it("gives a format 1 level the colours it used to be drawn with", () => {
+    const level = parseLevel(VALID);
+    expect(level.format).toBe(2);
+    expect(level.terrain.map((section) => section.colour)).toEqual([0x5f8f6a, 0x6d7380]);
+    expect(level.terrain.map((section) => section.points)).toEqual(VALID.terrain);
+  });
+
+  it("gives a format 1 rooftop level the roof colours it used to be drawn with", () => {
+    const level = parseLevel({ ...VALID, theme: "rooftops" });
+    expect(level.theme).toBe("rooftops");
+    expect(level.terrain.map((section) => section.colour)).toEqual([0x6d5a78, 0x8a5a4a]);
+  });
+
+  it("keeps the colour stored on each format 2 section", () => {
+    const coloured = {
+      ...VALID,
+      format: 2,
+      terrain: [
+        { colour: 0xc9844a, points: VALID.terrain[0] },
+        { colour: 0x4f7f9a, points: VALID.terrain[1] },
+      ],
+    };
+    expect(parseLevel(coloured).terrain.map((section) => section.colour)).toEqual([0xc9844a, 0x4f7f9a]);
   });
 });
 

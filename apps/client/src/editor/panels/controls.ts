@@ -82,6 +82,36 @@ export class ChoiceControl implements Control {
   }
 }
 
+/** Palette swatches and a free colour, stored as 0xrrggbb. */
+export class ColourControl implements Control {
+  readonly node: HTMLElement;
+  readonly #input: HTMLInputElement;
+  readonly #swatches: HTMLButtonElement[];
+  #value = 0;
+
+  constructor(palette: readonly number[], commit: Commit<number>) {
+    this.#input = h("input", { type: "color" });
+    this.#swatches = palette.map((colour) => {
+      const swatch = h("button", { type: "button", className: "swatch", title: hex(colour) });
+      swatch.style.background = hex(colour);
+      swatch.onclick = () => commit(colour);
+      return swatch;
+    });
+    this.#input.addEventListener("input", () => commit(Number.parseInt(this.#input.value.slice(1), 16)));
+    this.node = h("div", { className: "colours" }, ...this.#swatches, this.#input);
+  }
+
+  sync(value: FieldValue): void {
+    this.#value = Number(value);
+    this.#input.value = hex(this.#value);
+    for (const swatch of this.#swatches) swatch.classList.toggle("chosen", swatch.title === hex(this.#value));
+  }
+}
+
+function hex(colour: number): string {
+  return `#${colour.toString(16).padStart(6, "0")}`;
+}
+
 /** The control for a property, chosen by the kind of its field. */
 export function controlFor(field: Field, commit: Commit): Control {
   switch (field.kind) {

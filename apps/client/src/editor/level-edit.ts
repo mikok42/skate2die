@@ -2,6 +2,7 @@ import type { Point } from "@skate2die/content";
 import {
   BEHAVIOURS,
   type BehaviourData,
+  DEFAULT_TERRAIN_COLOUR,
   defaultsOf,
   type ElementData,
   ELEMENTS,
@@ -10,7 +11,7 @@ import {
   sampleGround,
 } from "@skate2die/sim";
 import { tidy } from "./grid.ts";
-import type { Terrain } from "./terrain-edit.ts";
+import { pointsOf, type Terrain } from "./terrain-edit.ts";
 
 const ON_GROUND = 0.01;
 
@@ -20,7 +21,7 @@ export function emptyLevel(): LevelData {
     id: "untitled",
     name: "Untitled",
     spawnX: 3,
-    terrain: [[{ x: 0, y: 2 }, { x: 40, y: 2 }]],
+    terrain: [{ colour: DEFAULT_TERRAIN_COLOUR, points: [{ x: 0, y: 2 }, { x: 40, y: 2 }] }],
     elements: [],
   };
 }
@@ -32,7 +33,7 @@ export function idFromName(name: string): string {
 }
 
 export function groundAt(terrain: Terrain, x: number): number | null {
-  const ground = sampleGround({ polylines: terrain }, x);
+  const ground = sampleGround({ polylines: pointsOf(terrain) }, x);
   return ground ? tidy(ground.y) : null;
 }
 

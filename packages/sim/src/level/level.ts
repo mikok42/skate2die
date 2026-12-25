@@ -22,7 +22,7 @@ export class Level implements Track {
   }
 
   get polylines(): Track["polylines"] {
-    return this.data.terrain;
+    return this.data.terrain.map((section) => section.points);
   }
 
   get spawnX(): number {

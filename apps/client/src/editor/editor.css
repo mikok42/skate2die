@@ -145,6 +145,34 @@ kbd {
   justify-self: start;
 }
 
+#inspector .colours {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+
+#inspector .swatch {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+#inspector .swatch.chosen {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+#inspector .colours input[type="color"] {
+  width: 28px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--line);
+  background: none;
+}
+
 #inspector small,
 #inspector .note {
   color: var(--muted);

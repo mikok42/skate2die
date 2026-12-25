@@ -5,7 +5,18 @@ import type { AnyProps, Fields } from "../scripting/fields.ts";
 import type { Registry } from "../scripting/registry.ts";
 import type { ScriptClass } from "../scripting/script.ts";
 import { sampleGround } from "../terrain.ts";
-import { type BehaviourData, type ElementData, LEVEL_FORMAT, LEVEL_ID, LEVEL_THEMES, type LevelData, type LevelTheme } from "./format.ts";
+import { colourForIndex, isTerrainColour } from "./colours.ts";
+import {
+  type BehaviourData,
+  type ElementData,
+  LEVEL_FORMAT,
+  LEVEL_FORMAT_MIN,
+  LEVEL_ID,
+  LEVEL_THEMES,
+  type LevelData,
+  type LevelTheme,
+  type TerrainSection,
+} from "./format.ts";
 
 const MAX_X = 10_000;
 const MIN_Y = -2;
@@ -34,40 +45,53 @@ class LevelParser {
 
   parse(json: unknown): LevelData {
     const level = this.#object(json, "level");
-    if (level.format !== LEVEL_FORMAT) {
-      throw new LevelError([`format: this build reads version ${LEVEL_FORMAT}, the file has ${String(level.format)}`]);
+    const format = level.format;
+    if (format !== 1 && format !== LEVEL_FORMAT) {
+      throw new LevelError([
+        `format: this build reads versions ${LEVEL_FORMAT_MIN} to ${LEVEL_FORMAT}, the file has ${String(format)}`,
+      ]);
     }
     this.#onlyKeys(level, ["format", "id", "name", "spawnX", "theme", "terrain", "elements"], "level");
 
+    const theme = level.theme !== undefined ? this.#theme(level.theme) : undefined;
     const data: LevelData = {
       format: LEVEL_FORMAT,
       id: this.#levelId(level.id),
       name: this.#text(level.name, "name"),
       spawnX: this.#number(level.spawnX, "spawnX", -MAX_X, MAX_X),
-      ...(level.theme !== undefined && { theme: this.#theme(level.theme) }),
-      terrain: this.#terrain(level.terrain),
+      ...(theme !== undefined && { theme }),
+      terrain: this.#terrain(level.terrain, theme),
       elements: this.#elements(level.elements),
     };
     this.#failOnIssues();
 
-    if (!sampleGround({ polylines: data.terrain }, data.spawnX)) this.#report("spawnX", "must be above ground");
+    if (!sampleGround({ polylines: data.terrain.map((section) => section.points) }, data.spawnX)) {
+      this.#report("spawnX", "must be above ground");
+    }
     this.#failOnIssues();
     return data;
   }
 
-  #terrain(json: unknown): Point[][] {
-    const sections = this.#array(json, "terrain").map((section, i) => this.#section(section, `terrain[${i}]`));
+  #terrain(json: unknown, theme: LevelTheme | undefined): TerrainSection[] {
+    const sections = this.#array(json, "terrain").map((section, i) => this.#section(section, `terrain[${i}]`, i, theme));
     if (sections.length === 0) this.#report("terrain", "needs at least one section");
     sections.forEach((section, i) => {
-      const previousEnd = sections[i - 1]?.at(-1);
-      if (previousEnd && section[0] && section[0].x < previousEnd.x) {
+      const previousEnd = sections[i - 1]?.points.at(-1);
+      if (previousEnd && section.points[0] && section.points[0].x < previousEnd.x) {
         this.#report(`terrain[${i}]`, "must start at or after the end of the section before it");
       }
     });
     return sections;
   }
 
-  #section(json: unknown, path: string): Point[] {
+  #section(json: unknown, path: string, index: number, theme: LevelTheme | undefined): TerrainSection {
+    if (Array.isArray(json)) return { colour: colourForIndex(index, theme), points: this.#points(json, path) };
+    const section = this.#object(json, path);
+    this.#onlyKeys(section, ["colour", "points"], path);
+    return { colour: this.#colour(section.colour, `${path}.colour`), points: this.#points(section.points, `${path}.points`) };
+  }
+
+  #points(json: unknown, path: string): Point[] {
     const points = this.#array(json, path).map((item, i) => {
       const point = this.#object(item, `${path}[${i}]`);
       this.#onlyKeys(point, ["x", "y"], `${path}[${i}]`);
@@ -79,6 +103,12 @@ class LevelParser {
       if (previous && point.x <= previous.x) this.#report(`${path}[${i}].x`, "must be greater than in the point before it");
     });
     return points;
+  }
+
+  #colour(json: unknown, path: string): number {
+    if (isTerrainColour(json)) return json;
+    this.#report(path, "must be a colour from 0 to 16777215");
+    return 0;
   }
 
   #elements(json: unknown): ElementData[] {

@@ -40,7 +40,14 @@ describe("level files endpoint", () => {
   it("saves a level, lists it and reads it back", async () => {
     expect((await put("tiny", LEVEL)).status).toBe(200);
     expect(await (await fetch(url)).json()).toEqual([{ id: "tiny", name: "Tiny" }]);
-    expect(await (await fetch(`${url}/tiny`)).json()).toEqual(LEVEL);
+    expect(await (await fetch(`${url}/tiny`)).json()).toEqual({
+      format: 2,
+      id: "tiny",
+      name: "Tiny",
+      spawnX: 1,
+      terrain: [{ colour: 0x5f8f6a, points: [{ x: 0, y: 1 }, { x: 9, y: 1 }] }],
+      elements: [],
+    });
   });
 
   it("refuses broken levels and paths outside the folder", async () => {

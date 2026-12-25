@@ -14,8 +14,8 @@ export function pickItem(level: Level, at: Point, reach: number): Item | null {
 }
 
 export function pickPoint(level: Level, at: Point, reach: number): PointItem | null {
-  for (const [section, points] of level.data.terrain.entries()) {
-    const index = points.findIndex((point) => distance(point, at) <= reach);
+  for (const [section, item] of level.data.terrain.entries()) {
+    const index = item.points.findIndex((point) => distance(point, at) <= reach);
     if (index >= 0) return new PointItem({ section, index });
   }
   return null;

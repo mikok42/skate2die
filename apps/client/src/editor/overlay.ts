@@ -85,8 +85,8 @@ export class Overlay implements Preview {
 
   #drawPoints(level: Level, selection: Item | null): void {
     const selected = selection instanceof PointItem ? selection.key : null;
-    level.data.terrain.forEach((points, section) => {
-      points.forEach((point, index) => {
+    level.data.terrain.forEach((item, section) => {
+      item.points.forEach((point, index) => {
         const { x, y } = this.#camera.toScreen(point);
         const isSelected = selected === new PointItem({ section, index }).key;
         this.#graphics.circle(x, y, isSelected ? 7 : 4.5);

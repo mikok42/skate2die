@@ -6,14 +6,16 @@ import {
   type Fields,
   type FieldValue,
   type LevelData,
+  paletteFor,
 } from "@skate2die/sim";
 import { h, humanize } from "../../dom.ts";
 import type { Editor } from "../editor.ts";
 import { ElementItem } from "../items/element-item.ts";
 import type { Item } from "../items/item.ts";
 import { PointItem } from "../items/point-item.ts";
-import { changeElement, newBehaviour } from "../level-edit.ts";
-import { type Control, controlFor, NumberControl, TextControl } from "./controls.ts";
+import { changeElement, newBehaviour, withTerrain } from "../level-edit.ts";
+import { setSectionColour } from "../terrain-edit.ts";
+import { ColourControl, type Control, controlFor, NumberControl, TextControl } from "./controls.ts";
 
 type Binding = { control: Control; read: (level: LevelData) => FieldValue };
 
@@ -53,8 +55,26 @@ export class Inspector {
   #build(selection: Item | null): HTMLElement[] {
     if (selection === null) return this.#buildLevel();
     if (selection instanceof ElementItem) return this.#buildElement(selection);
-    const title = selection instanceof PointItem ? "Ground point" : "Start";
-    return [this.#section(title, this.#positionRow("x", selection), this.#positionRow("y", selection)), this.#actions(selection)];
+    if (selection instanceof PointItem) {
+      return [
+        this.#section(
+          "Ground point",
+          this.#positionRow("x", selection),
+          this.#positionRow("y", selection),
+          this.#colourRow(selection),
+        ),
+        this.#actions(selection),
+      ];
+    }
+    return [this.#section("Start", this.#positionRow("x", selection), this.#positionRow("y", selection)), this.#actions(selection)];
+  }
+
+  #colourRow(item: PointItem): HTMLElement {
+    const control = new ColourControl(paletteFor(this.#editor.data.theme), (colour) => {
+      const { data } = this.#editor;
+      return this.#editor.edit(withTerrain(data, setSectionColour(data.terrain, item.ref.section, colour)), `colour:${item.ref.section}`);
+    });
+    return this.#row("Colour", control, (level) => level.terrain[item.ref.section]?.colour ?? 0);
   }
 
   #buildLevel(): HTMLElement[] {

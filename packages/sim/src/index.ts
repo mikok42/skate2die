@@ -11,11 +11,21 @@ export {
   type BehaviourData,
   type ElementData,
   LEVEL_FORMAT,
+  LEVEL_FORMAT_MIN,
   LEVEL_ID,
   LEVEL_THEMES,
   type LevelData,
   type LevelTheme,
+  type TerrainSection,
 } from "./level/format.ts";
+export {
+  colourForIndex,
+  DEFAULT_TERRAIN_COLOUR,
+  isTerrainColour,
+  paletteFor,
+  ROOF_COLOURS,
+  TERRAIN_COLOURS,
+} from "./level/colours.ts";
 export { COURSES, GREY_BOX_LEVEL, ROOFTOP_LEVEL } from "./level/grey-box.ts";
 export { Level } from "./level/level.ts";
 export { LevelError, parseLevel } from "./level/parse.ts";
