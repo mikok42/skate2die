@@ -18,6 +18,10 @@ const RECONNECT_SECONDS = 15;
 /** A client sends 64 a second. After a hiccup, a few seconds' worth may come at once. */
 const MAX_MESSAGES_PER_SECOND = 512;
 
+/** How long the last ticks took, in milliseconds, for measuring. */
+export const tickTimes: number[] = [];
+const TICK_TIMES_KEPT = 64 * 60;
+
 /** The one room everyone meets in. It puts players in seats and carries packets; the ride itself is `RideServer`. */
 export class CourseRoom extends Room {
   override autoDispose = false;
@@ -69,12 +73,16 @@ export class CourseRoom extends Room {
   }
 
   tick(): void {
+    const started = performance.now();
     this.#ride.tick();
-    if (!this.#ride.isSnapshotDue) return;
-    for (const client of this.clients) {
-      const rider = this.#riders.get(client.sessionId);
-      if (rider) client.sendBytes(MESSAGE.ride, this.#ride.snapshotFor(rider.seat));
+    if (this.#ride.isSnapshotDue) {
+      for (const client of this.clients) {
+        const rider = this.#riders.get(client.sessionId);
+        if (rider) client.sendBytes(MESSAGE.ride, this.#ride.snapshotFor(rider.seat));
+      }
     }
+    tickTimes.push(performance.now() - started);
+    if (tickTimes.length > TICK_TIMES_KEPT) tickTimes.shift();
   }
 
   #receive(client: Client, packet: Uint8Array): void {

@@ -1,5 +1,8 @@
 import { TICK_HZ } from "@skate2die/content";
 import { comboLabel, pendingScore, playerSpeed, scoreModel, STREAK_WINDOW_TICKS, trickText, type World } from "@skate2die/sim";
+import type { OnlineStatus } from "./online/online-ride.ts";
+import { h } from "./dom.ts";
+import { riderColour } from "./rider-sprite.ts";
 
 export type FrameStats = { fps: number; frameMs: number };
 
@@ -10,6 +13,9 @@ export class Hud {
   readonly #timer: HTMLElement;
   readonly #score: HTMLElement;
   readonly #jump: HTMLElement;
+  readonly #riders: HTMLElement;
+  readonly #banner: HTMLElement;
+  readonly #notice: HTMLElement;
 
   constructor(root: ParentNode) {
     this.#debug = find(root, "#debug");
@@ -17,9 +23,13 @@ export class Hud {
     this.#timer = find(root, "#timer");
     this.#score = find(root, "#score");
     this.#jump = find(root, "#jump");
+    this.#riders = find(root, "#riders");
+    this.#banner = find(root, "#banner");
+    this.#notice = find(root, "#notice");
   }
 
-  update(world: World, { fps, frameMs }: FrameStats): void {
+  update(world: World, { fps, frameMs }: FrameStats, online: OnlineStatus | null = null): void {
+    this.#showOnline(online);
     const p = world.player;
     this.#debug.textContent =
       `fps ${fps.toFixed(0)}\n` +
@@ -45,6 +55,24 @@ export class Hud {
 
     this.#jump.textContent =
       world.score.jumpHeightTicks > 0 ? `HEIGHT ${world.score.jumpHeight.toFixed(1)} m` : "";
+  }
+
+  #showOnline(online: OnlineStatus | null): void {
+    this.#riders.hidden = !online;
+    this.#banner.hidden = !online?.banner;
+    this.#notice.hidden = !online?.notice;
+    if (!online) return;
+    this.#banner.textContent = online.banner ?? "";
+    this.#notice.textContent = online.notice ?? "";
+    const ping = online.pingMs === null ? "" : `ping ${online.pingMs.toFixed(0)} ms · `;
+    this.#riders.replaceChildren();
+    for (const { seat, name, isYou, connected } of online.riders) {
+      const dot = h("span", { textContent: "● " });
+      dot.style.color = `#${riderColour(seat).toString(16).padStart(6, "0")}`;
+      const state = connected ? "" : " (connection lost)";
+      this.#riders.append(dot, `${name}${isYou ? " (you)" : ""}${state}\n`);
+    }
+    this.#riders.append(`${ping}corrections ${online.corrections}`);
   }
 }
 

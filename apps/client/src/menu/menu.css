@@ -232,3 +232,12 @@ body:not([data-scene="ride"]) #pause {
     transition: none !important;
   }
 }
+
+#menu .note {
+  max-width: 380px;
+  margin: 0 0 6px;
+  font-size: 15px;
+  line-height: 1.5;
+  text-align: center;
+  text-shadow: 0 1px 2px #000;
+}

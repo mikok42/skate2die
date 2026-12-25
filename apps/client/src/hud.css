@@ -84,3 +84,35 @@
   text-shadow: 0 1px 2px #000;
   opacity: 0.9;
 }
+
+#riders {
+  position: absolute;
+  top: 118px;
+  left: 12px;
+  font-size: 13px;
+  line-height: 1.45;
+  text-shadow: 0 1px 2px #000;
+  white-space: pre;
+}
+
+#banner {
+  position: absolute;
+  top: 12%;
+  left: 50%;
+  translate: -50% 0;
+  padding: 8px 18px;
+  border-radius: 8px;
+  background: rgb(27 29 34 / 0.8);
+  color: #ffd166;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+#notice {
+  position: absolute;
+  top: 8%;
+  left: 50%;
+  translate: -50% 0;
+  font-size: 15px;
+  text-shadow: 0 1px 2px #000;
+}

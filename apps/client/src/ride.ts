@@ -2,14 +2,41 @@ import { EMPTY_INPUT, type Input } from "@skate2die/protocol";
 import { cloneWorld, createWorld, type ElementState, type Level, lerp, Rope, type ScoreModelId, stepWorld, type World } from "@skate2die/sim";
 import { interpolateView, snapshotView, type ViewState } from "./view-state.ts";
 
+/** Another rider on screen, with the name written over them. */
+export type RiderLook = {
+  readonly seat: number;
+  readonly view: ViewState;
+  readonly tag: string;
+  readonly crashed: boolean;
+  /** The trick to write over another rider. Null for the player's own, whose trick the HUD shows. */
+  readonly trick: { readonly text: string; readonly bail: boolean } | null;
+};
+
 export type RideView = {
   rider: ViewState;
   elements: ElementState[];
   ropeHeld: boolean;
+  others: RiderLook[];
+  /** The seat and name of the player's own rider. Null when nobody else could see them. */
+  you: { seat: number; tag: string } | null;
 };
 
+/** What the screen needs from a ride, alone or shared. */
+export interface ShownRide {
+  readonly level: Level;
+  readonly world: Readonly<World>;
+  /** A shared ride never stops, not even for the menu. */
+  readonly isShared: boolean;
+  restart(): void;
+  step(input: Input): void;
+  viewAhead(alpha: number): RideView;
+  /** Called when the ride is over. */
+  leave?(): void;
+}
+
 /** One run through a level: the simulated world plus what to draw between its ticks. */
-export class Ride {
+export class Ride implements ShownRide {
+  readonly isShared = false;
   readonly level: Level;
   #world: World;
   #input: Input = EMPTY_INPUT;
@@ -52,6 +79,8 @@ export class Ride {
         dy: lerp(state.dy, next.elements[i]!.dy, alpha),
       })),
       ropeHeld: this.#input.rope,
+      others: [],
+      you: null,
     };
   }
 }

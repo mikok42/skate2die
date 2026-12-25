@@ -7,9 +7,10 @@ export class MenuPage {
   readonly #items: readonly MenuItem[];
   #chosen = 0;
 
-  constructor(title: string, items: readonly MenuItem[]) {
+  constructor(title: string, items: readonly MenuItem[], note?: string) {
     this.#items = items;
-    this.node = h("section", { className: "page", ariaLabel: title }, heading(title), ...items.map(({ node }) => node));
+    const explanation = note ? [h("p", { className: "note" }, note)] : [];
+    this.node = h("section", { className: "page", ariaLabel: title }, heading(title), ...explanation, ...items.map(({ node }) => node));
     items.forEach(({ node, control }, i) => {
       node.style.setProperty("--order", String(i));
       node.addEventListener("pointermove", () => this.#choose(i));

@@ -8,6 +8,7 @@
   ],
   "scripts": {
     "dev": "npm run dev -w @skate2die/client",
+    "start": "concurrently -k -n game,server \"npm run dev\" \"npm run dev -w @skate2die/server\"",
     "editor": "npm run dev -w @skate2die/client -- --port 5174 --open /editor.html",
     "build": "npm run build -w @skate2die/client",
     "typecheck": "tsc --noEmit -p tsconfig.json --pretty false",
