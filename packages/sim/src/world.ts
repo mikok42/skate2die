@@ -18,6 +18,7 @@ export function createPlayer(level: Level = GREY_BOX_LEVEL, spawnX = level.spawn
     vy: 0,
     speed: 0,
     grounded: true,
+    standsOn: "",
     coyote: 0,
     jumpBuffer: 0,
     jumping: false,

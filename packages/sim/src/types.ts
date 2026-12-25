@@ -11,6 +11,8 @@ export type PlayerState = {
   vy: number;
   speed: number;
   grounded: boolean;
+  /** Id of the platform under the wheels. Empty on the ground and in the air. */
+  standsOn: string;
   coyote: number;
   jumpBuffer: number;
   jumping: boolean;

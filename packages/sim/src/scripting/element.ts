@@ -7,11 +7,12 @@ import type { Shape } from "./shape.ts";
  * How the rider meets an element.
  * - obstacle: something to hit; adds onCollision
  * - surface: lies on the track and follows its slope
+ * - platform: a deck to land on and ride; it carries the rider along and is open from below
  * - trigger: a zone to ride through; adds onTriggerEnter and onTriggerExit
  *
- * No kind blocks the rider by itself. Hooks decide what happens.
+ * Only a platform holds the rider up. For all others the hooks decide what happens.
  */
-export type Body = "obstacle" | "surface" | "trigger";
+export type Body = "obstacle" | "surface" | "platform" | "trigger";
 
 /** One type of thing that can be placed in a level. */
 export abstract class Element<F extends Fields = Fields, S extends ScriptState = NoState> extends Script<F, S> {
@@ -32,6 +33,9 @@ export abstract class Element<F extends Fields = Fields, S extends ScriptState =
 
   /** Draws the element around its origin, the bottom centre. Must not change `state`. */
   abstract paint(brush: Brush, state: Readonly<S>): void;
+
+  /** Draws what stays in place behind the element while it moves, such as a rail. */
+  paintBase(_brush: Brush): void {}
 }
 
 export type AnyElement = Element<Fields, ScriptState>;

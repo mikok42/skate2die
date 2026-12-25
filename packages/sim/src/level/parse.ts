@@ -5,7 +5,7 @@ import type { AnyProps, Fields } from "../scripting/fields.ts";
 import type { Registry } from "../scripting/registry.ts";
 import type { ScriptClass } from "../scripting/script.ts";
 import { sampleGround } from "../terrain.ts";
-import { type BehaviourData, type ElementData, LEVEL_FORMAT, LEVEL_ID, type LevelData } from "./format.ts";
+import { type BehaviourData, type ElementData, LEVEL_FORMAT, LEVEL_ID, LEVEL_THEMES, type LevelData, type LevelTheme } from "./format.ts";
 
 const MAX_X = 10_000;
 const MIN_Y = -2;
@@ -37,13 +37,14 @@ class LevelParser {
     if (level.format !== LEVEL_FORMAT) {
       throw new LevelError([`format: this build reads version ${LEVEL_FORMAT}, the file has ${String(level.format)}`]);
     }
-    this.#onlyKeys(level, ["format", "id", "name", "spawnX", "terrain", "elements"], "level");
+    this.#onlyKeys(level, ["format", "id", "name", "spawnX", "theme", "terrain", "elements"], "level");
 
     const data: LevelData = {
       format: LEVEL_FORMAT,
       id: this.#levelId(level.id),
       name: this.#text(level.name, "name"),
       spawnX: this.#number(level.spawnX, "spawnX", -MAX_X, MAX_X),
+      ...(level.theme !== undefined && { theme: this.#theme(level.theme) }),
       terrain: this.#terrain(level.terrain),
       elements: this.#elements(level.elements),
     };
@@ -144,6 +145,12 @@ class LevelParser {
     const id = this.#text(json, "id");
     if (id && !LEVEL_ID.test(id)) this.#report("id", "may only have lowercase letters, digits and single dashes");
     return id;
+  }
+
+  #theme(json: unknown): LevelTheme {
+    const theme = LEVEL_THEMES.find((known) => known === json);
+    if (!theme) this.#report("theme", `must be one of: ${LEVEL_THEMES.join(", ")}`);
+    return theme ?? LEVEL_THEMES[0];
   }
 
   #text(json: unknown, path: string): string {

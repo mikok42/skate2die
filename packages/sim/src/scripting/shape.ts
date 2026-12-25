@@ -1,4 +1,5 @@
 import { type Point, RIDE_HEIGHT, RIDER_CLEARANCE, RIDER_HALF_WIDTH, RIDER_HEADROOM } from "@skate2die/content";
+import { clamp } from "../math.ts";
 
 export type Bounds = { left: number; right: number; bottom: number; top: number };
 
@@ -28,6 +29,24 @@ export class Box implements Shape {
       y - RIDE_HEIGHT < top - RIDER_CLEARANCE &&
       y > bottom - RIDER_HEADROOM
     );
+  }
+}
+
+/** A ball resting on the element's origin. */
+export class Ball implements Shape {
+  readonly bounds: Bounds;
+  readonly #radius: number;
+
+  constructor(radius: number) {
+    this.#radius = radius;
+    this.bounds = { left: -radius, right: radius, bottom: 0, top: radius * 2 };
+  }
+
+  touches({ x, y }: Point): boolean {
+    const dx = Math.max(0, Math.abs(x) - RIDER_HALF_WIDTH);
+    const nearest = clamp(this.#radius, y - RIDE_HEIGHT + RIDER_CLEARANCE, y + RIDER_HEADROOM);
+    const dy = nearest - this.#radius;
+    return dx * dx + dy * dy < this.#radius * this.#radius;
   }
 }
 

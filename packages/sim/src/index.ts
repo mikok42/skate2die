@@ -12,9 +12,11 @@ export {
   type ElementData,
   LEVEL_FORMAT,
   LEVEL_ID,
+  LEVEL_THEMES,
   type LevelData,
+  type LevelTheme,
 } from "./level/format.ts";
-export { GREY_BOX_LEVEL } from "./level/grey-box.ts";
+export { COURSES, GREY_BOX_LEVEL, ROOFTOP_LEVEL } from "./level/grey-box.ts";
 export { Level } from "./level/level.ts";
 export { LevelError, parseLevel } from "./level/parse.ts";
 export type { ElementState, PlacedElement } from "./level/placed-element.ts";

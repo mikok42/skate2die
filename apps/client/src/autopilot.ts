@@ -7,10 +7,13 @@ import type { Driver } from "./ride-screen.ts";
 const LOOKAHEAD_TICKS = 1.1 * TICK_HZ;
 /** Enough to come back to the place of a crash. */
 const PATIENCE_TICKS = 5 * TICK_HZ;
+/** Long enough to crouch, pass a low bar and stand up again. */
+const DUCK_TICKS = 28;
 
 const ROLL: Input = { ...EMPTY_INPUT, accel: true };
 const OLLIE: Input = { ...ROLL, jump: true, jumpPressed: true };
 const HIGH_OLLIE: Input = { ...OLLIE, pop: true };
+const DUCK: Input = { ...ROLL, grab: true };
 const KICKFLIP: Input = { ...ROLL, jump: true, up: true, upPressed: true };
 
 /** Rides a level on its own by trying each move on a copy of the world. Keeps the main menu alive. */
@@ -32,7 +35,9 @@ export class Autopilot implements Driver {
     this.#watchProgress(world.player.x);
     const { grounded, kickflip } = world.player;
     if (!grounded) return kickflip === 0 && this.#isSafe(world, KICKFLIP) ? KICKFLIP : ROLL;
-    return [ROLL, OLLIE, HIGH_OLLIE].find((move) => this.#isSafe(world, move)) ?? ROLL;
+    const move = [ROLL, OLLIE, HIGH_OLLIE].find((input) => this.#isSafe(world, input));
+    if (move) return move;
+    return this.#isSafe(world, DUCK, DUCK_TICKS) ? DUCK : ROLL;
   }
 
   #watchProgress(x: number): void {
@@ -44,9 +49,9 @@ export class Autopilot implements Driver {
     }
   }
 
-  #isSafe(world: Readonly<World>, move: Input): boolean {
+  #isSafe(world: Readonly<World>, move: Input, hold = 1): boolean {
     const future = cloneWorld(world);
-    stepWorld(future, move, this.#level);
+    for (let tick = 0; tick < hold; tick++) stepWorld(future, move, this.#level);
     for (let tick = 0; tick < LOOKAHEAD_TICKS && future.player.bail === 0; tick++) stepWorld(future, ROLL, this.#level);
     return future.player.bail === 0;
   }

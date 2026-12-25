@@ -27,8 +27,10 @@ import {
   type Track,
 } from "@skate2die/content";
 import type { Input } from "@skate2die/protocol";
+import { Footing } from "./footing.ts";
 import { GREY_BOX_LEVEL } from "./level/grey-box.ts";
 import type { Level } from "./level/level.ts";
+import type { Deck } from "./level/placed-element.ts";
 import { clamp, f } from "./math.ts";
 import { prngNext } from "./prng.ts";
 import { Rope } from "./rope.ts";
@@ -96,9 +98,26 @@ function land(p: PlayerState, groundY: number, tx: number, ty: number, bailTrick
   p.boardSpin = 0;
 }
 
-function launch(p: PlayerState): void {
+function launch(p: PlayerState, deck: Deck | null): void {
   p.grounded = false;
   p.coyote = COYOTE_TICKS;
+  leaveDeck(p, deck);
+}
+
+/** On a deck speeds are relative to it, in the air they are not. The rider keeps the motion of the deck. */
+function leaveDeck(p: PlayerState, deck: Deck | null): void {
+  p.standsOn = "";
+  if (!deck) return;
+  p.vx += deck.vx;
+  p.vy += deck.vy;
+  p.speed = p.vx;
+}
+
+function landOnDeck(p: PlayerState, deck: Deck, bailTrick: boolean): void {
+  p.vx -= deck.vx;
+  p.vy -= deck.vy;
+  land(p, deck.y, 1, 0, bailTrick);
+  p.standsOn = deck.id;
 }
 
 function tryJump(p: PlayerState, input: Input, ground: { tx: number; ty: number } | null): void {
@@ -182,10 +201,11 @@ function applyBrake(speed: number, braking: boolean, strength: number): number {
   return speed - Math.sign(speed) * drop;
 }
 
-function substepGround(p: PlayerState, input: Input, track: Track): void {
-  const ground = sampleGround(track, p.x);
+function substepGround(p: PlayerState, input: Input, footing: Footing): void {
+  const deck = footing.deckUnder(p);
+  const ground = footing.at(p, p.x);
   if (!ground) {
-    launch(p);
+    launch(p, deck);
     return;
   }
 
@@ -211,13 +231,17 @@ function substepGround(p: PlayerState, input: Input, track: Track): void {
   if (p.speed < -0.15) p.facing = -1;
 
   const nx = p.x + ground.tx * p.speed * SUB_DT;
-  const next = sampleGround(track, nx);
+  const next = footing.at(p, nx);
+  if (!next && footing.isWall(p, nx)) {
+    p.speed *= -0.35;
+    return;
+  }
   if (!next) {
     p.vx = p.speed * ground.tx;
     p.vy = p.speed * ground.ty;
     p.x = nx;
     p.y = ground.y + RIDE_HEIGHT + p.vy * SUB_DT;
-    launch(p);
+    launch(p, deck);
     return;
   }
 
@@ -226,14 +250,21 @@ function substepGround(p: PlayerState, input: Input, track: Track): void {
     p.vx = p.speed * ground.tx;
     p.vy = p.speed * ground.ty;
     p.x = nx;
-    launch(p);
+    launch(p, deck);
     return;
   }
 
+  if (next.deck !== ground.deck) stepOver(p, deck, next.deck ?? null);
   p.x = nx;
   p.y = next.y + RIDE_HEIGHT;
   p.vx = p.speed * next.tx;
   p.vy = p.speed * next.ty;
+}
+
+/** Rolls from one deck or the ground to another without leaving it. */
+function stepOver(p: PlayerState, from: Deck | null, to: Deck | null): void {
+  p.speed += (from?.vx ?? 0) - (to?.vx ?? 0);
+  p.standsOn = to?.id ?? "";
 }
 
 function hitPlatformSide(p: PlayerState, prevX: number): void {
@@ -257,7 +288,7 @@ function fly(p: PlayerState, input: Input, rope: Rope): void {
   p.y += p.vy * SUB_DT;
 }
 
-function substepAir(p: PlayerState, input: Input, track: Track, score: World["score"], rope: Rope): void {
+function substepAir(p: PlayerState, input: Input, track: Track, footing: Footing, score: World["score"], rope: Rope): void {
   const prevX = p.x;
   const prevY = p.y;
   if (rope.isTaut) {
@@ -265,6 +296,12 @@ function substepAir(p: PlayerState, input: Input, track: Track, score: World["sc
   } else {
     fly(p, input, rope);
     rope.takeUp();
+  }
+
+  const deck = footing.landing(p, prevY);
+  if (deck) {
+    landOnDeck(p, deck, unfinishedLandingBails(score));
+    return;
   }
 
   const ground = sampleGround(track, p.x);
@@ -308,8 +345,8 @@ function gapRimY(track: Track, x: number): number | null {
   return null;
 }
 
-function fellInGap(p: PlayerState, track: Track): boolean {
-  if (p.grounded || sampleGround(track, p.x)) return false;
+function fellInGap(p: PlayerState, track: Track, footing: Footing): boolean {
+  if (p.grounded || sampleGround(track, p.x) || footing.isAboveDeck(p)) return false;
   if (p.y < FALL_Y) return true;
   const rim = gapRimY(track, p.x);
   return rim !== null && p.y < rim - 1.35;
@@ -366,7 +403,8 @@ export function stepWorld(world: World, input: Input, level: Level = GREY_BOX_LE
 
   const p = world.player;
   const rope = new Rope(world, level);
-  const ground = sampleGround(level, p.x);
+  const footing = new Footing(level, world.elements);
+  const ground = footing.at(p, p.x);
 
   if (p.trickAge < 1000) p.trickAge += 1;
   if (p.bail > 0) p.bail -= 1;
@@ -383,6 +421,7 @@ export function stepWorld(world: World, input: Input, level: Level = GREY_BOX_LE
   tryJump(p, input, ground);
   rope.hold(input.rope);
   if (wasGrounded && !p.grounded) {
+    leaveDeck(p, footing.deckUnder(p));
     noteTakeoff(world.score, input, p.jumping, p.y, p.popped);
     tookOff = true;
   }
@@ -392,13 +431,15 @@ export function stepWorld(world: World, input: Input, level: Level = GREY_BOX_LE
   startAirTricks(p, world.score);
 
   for (let i = 0; i < SUBSTEPS; i++) {
-    if (p.grounded) substepGround(p, input, level);
-    else substepAir(p, input, level, world.score, rope);
+    if (p.grounded) substepGround(p, input, footing);
+    else substepAir(p, input, level, footing, world.score, rope);
   }
 
   if (p.grounded) {
-    const g = sampleGround(level, p.x);
+    const g = footing.at(p, p.x);
     if (g) {
+      const deck = g.deck ?? null;
+      if ((deck?.id ?? "") !== p.standsOn) stepOver(p, footing.deckUnder(p), deck);
       p.y = g.y + RIDE_HEIGHT;
       p.vx = p.speed * g.tx;
       p.vy = p.speed * g.ty;
@@ -415,7 +456,7 @@ export function stepWorld(world: World, input: Input, level: Level = GREY_BOX_LE
     world.rope = createRope();
   }
 
-  if ((!rope.isCaught && fellInGap(world.player, level)) || leftLevel(world.player, level)) beginCrash(world);
+  if ((!rope.isCaught && fellInGap(world.player, level, footing)) || leftLevel(world.player, level)) beginCrash(world);
   stepElements(world, level);
   if (world.crashTicks > 0) loseCombo(world.score);
   if (world.finished) bank(world.score);

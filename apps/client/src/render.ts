@@ -57,6 +57,7 @@ export class Renderer {
     this.camX = level.spawnX;
     this.lean.reset();
     this.ropeView.reset();
+    this.drawSky();
   }
 
   private drawSky(): void {
@@ -64,6 +65,19 @@ export class Renderer {
     const w = this.app.screen.width;
     const h = this.app.screen.height;
     g.clear();
+    if (this.level?.theme === "rooftops") {
+      g.rect(0, 0, w, h);
+      g.fill({ color: 0x1b1430 });
+      g.rect(0, h * 0.42, w, h * 0.58);
+      g.fill({ color: 0xc45c3e });
+      g.rect(0, h * 0.62, w, h * 0.38);
+      g.fill({ color: 0x2a2238 });
+      g.circle(w * 0.78, h * 0.2, 38);
+      g.fill({ color: 0xffb15a });
+      g.circle(w * 0.78, h * 0.2, 52);
+      g.fill({ color: 0xffb15a, alpha: 0.18 });
+      return;
+    }
     g.rect(0, 0, w, h);
     g.fill({ color: 0x7ec8f0 });
     g.rect(0, h * 0.55, w, h * 0.45);

@@ -1,4 +1,5 @@
 export { default as GREY_BOX_LEVEL_FILE } from "./levels/grey-box-2.json" with { type: "json" };
+export { default as ROOFTOP_LEVEL_FILE } from "./levels/rooftop-run.json" with { type: "json" };
 export type { Point, Track } from "./track.ts";
 export {
   TICK_HZ,

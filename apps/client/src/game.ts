@@ -1,4 +1,4 @@
-import type { Level } from "@skate2die/sim";
+import { COURSES, type Level } from "@skate2die/sim";
 import { Autopilot } from "./autopilot.ts";
 import type { Menu } from "./menu/menu.ts";
 import { ButtonItem } from "./menu/menu-item.ts";
@@ -11,14 +11,13 @@ type Scene = "menu" | "ride" | "pause";
 
 /** Moves between the main menu, the ride and the pause. The styles follow the scene through `data-scene`. */
 export class Game {
-  readonly #level: Level;
   readonly #screen: RideScreen;
   readonly #menu: Menu;
   readonly #settings: Settings;
+  #level: Level = COURSES[0];
   #scene: Scene = "menu";
 
-  constructor(level: Level, screen: RideScreen, menu: Menu, settings: Settings) {
-    this.#level = level;
+  constructor(screen: RideScreen, menu: Menu, settings: Settings) {
     this.#screen = screen;
     this.#menu = menu;
     this.#settings = settings;
@@ -36,10 +35,11 @@ export class Game {
 
   showMainMenu(): void {
     this.#enter("menu");
+    this.#level = COURSES[0];
     this.#screen.start(this.#level, new Autopilot(this.#level));
     this.#menu.open(
       new MenuPage("Skate2Die", [
-        new ButtonItem("Play", () => this.#play()),
+        new ButtonItem("Play", () => this.#chooseCourse()),
         this.#optionsItem(),
         // The editor exists only on the dev server.
         ...(import.meta.env.DEV ? [new ButtonItem("Level editor", () => location.assign("/editor.html"))] : []),
@@ -47,10 +47,20 @@ export class Game {
     );
   }
 
-  #play(): void {
+  #chooseCourse(): void {
+    this.#menu.push(
+      new MenuPage("Course", [
+        ...COURSES.map((level) => new ButtonItem(level.data.name, () => this.#play(level))),
+        new ButtonItem("Back", () => this.#menu.back()),
+      ]),
+    );
+  }
+
+  #play(level: Level): void {
+    this.#level = level;
     this.#enter("ride");
     this.#menu.close();
-    this.#screen.start(this.#level);
+    this.#screen.start(level);
   }
 
   #pause(): void {

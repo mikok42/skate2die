@@ -17,6 +17,8 @@ export function thumbnail(type: string): HTMLCanvasElement {
   context.translate(canvas.width / 2, canvas.height / 2);
   context.scale(scale, -scale);
   context.translate(-(left + right) / 2, -(bottom + top) / 2);
-  element.paint(new CanvasBrush(context), element.initialState());
+  const brush = new CanvasBrush(context);
+  element.paintBase(brush);
+  element.paint(brush, element.initialState());
   return canvas;
 }

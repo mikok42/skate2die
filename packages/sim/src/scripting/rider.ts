@@ -4,6 +4,9 @@ import { sampleGround } from "../terrain.ts";
 import type { PlayerState, World } from "../types.ts";
 import { beginCrash } from "../world.ts";
 
+/** How far down the rider has to be to pass under things. */
+const DUCKED = 0.6;
+
 /** What a hook may know about a rider and do to them. Nothing affects a rider who has crashed or finished. */
 export class Rider {
   readonly #world: World;
@@ -35,6 +38,19 @@ export class Rider {
     return this.#player.grounded;
   }
 
+  /** Vertical speed. Positive is up. */
+  get climb(): number {
+    return this.#player.vy;
+  }
+
+  get ducked(): boolean {
+    return this.#player.grounded && this.#player.crouch >= DUCKED;
+  }
+
+  isOn(platformId: string): boolean {
+    return this.#player.standsOn === platformId;
+  }
+
   get isRiding(): boolean {
     return this.#world.crashTicks === 0 && !this.#world.finished;
   }
@@ -44,7 +60,7 @@ export class Rider {
     if (!this.isRiding) return;
     const p = this.#player;
     const speed = clamp(this.speed + amount, -MAX_SPEED, MAX_SPEED);
-    const ground = p.grounded ? sampleGround(this.#track, p.x) : null;
+    const ground = p.grounded && !p.standsOn ? sampleGround(this.#track, p.x) : null;
     p.speed = speed;
     p.vx = ground ? speed * ground.tx : speed;
     if (ground) p.vy = speed * ground.ty;
@@ -56,10 +72,23 @@ export class Rider {
     const p = this.#player;
     p.vy = upSpeed;
     p.grounded = false;
+    p.standsOn = "";
     p.jumping = false;
     p.coyote = 0;
     p.jumpBuffer = 0;
     p.popAnim = OLLIE_POP_TICKS;
+  }
+
+  /** Adds upward speed. Wheels on the ground stay there. */
+  lift(amount: number): void {
+    if (!this.isRiding || this.#player.grounded) return;
+    this.#player.vy += amount;
+  }
+
+  /** Takes the rider along with something that moves. */
+  carry(dx: number, dy: number): void {
+    this.#player.x += dx;
+    this.#player.y += dy;
   }
 
   crash(): void {

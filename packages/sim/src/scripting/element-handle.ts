@@ -8,6 +8,13 @@ export type PlacementState = {
   /** Offset from the place set in the level. */
   dx: number;
   dy: number;
+  /** Speed of its last move, in metres per second. A platform hands it on to its rider. */
+  vx: number;
+  vy: number;
+  /** Rotation around the origin, in turns. Positive is counter-clockwise. */
+  turn: number;
+  /** Still in sight, but nothing can touch it any more. Ends with a sleep. */
+  loose: boolean;
 };
 
 /** What a hook may do to the element it runs on. */
@@ -31,11 +38,22 @@ export class ElementHandle {
   /** Removes the element from play for a number of ticks. */
   sleep(ticks: number): void {
     this.#state.asleep = Math.max(this.#state.asleep, Math.round(ticks));
+    this.#state.loose = false;
+  }
+
+  /** Leaves the element in sight, but lets everything pass through it until it has slept. */
+  loosen(): void {
+    this.#state.loose = true;
   }
 
   /** Moves the element to an offset from its place in the level. */
   moveTo(dx: number, dy: number): void {
     this.#state.dx = dx;
     this.#state.dy = dy;
+  }
+
+  /** Rotates the element around its origin. */
+  turnTo(turns: number): void {
+    this.#state.turn = turns;
   }
 }

@@ -7,4 +7,4 @@ export { choice, number, toggle } from "./fields.ts";
 export { Registry } from "./registry.ts";
 export type { Rider } from "./rider.ts";
 export type { HookContext, ScriptState } from "./script.ts";
-export { Box, Gate, Reach, type Shape } from "./shape.ts";
+export { Ball, Box, Gate, Reach, type Shape } from "./shape.ts";

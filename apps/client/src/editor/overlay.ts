@@ -54,7 +54,9 @@ export class Overlay implements Preview {
     const { x, y } = this.#camera.toScreen(at);
     this.#ghost.position.set(x, y);
     this.#ghost.scale.set(this.#camera.zoom / PIXELS_PER_METRE);
-    element.paint(new PixiBrush(this.#ghost), element.initialState());
+    const brush = new PixiBrush(this.#ghost);
+    element.paintBase(brush);
+    element.paint(brush, element.initialState());
   }
 
   #drawGrid(size: number): void {

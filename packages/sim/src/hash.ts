@@ -56,6 +56,7 @@ export function hashWorld(world: World): string {
   h = mix(h, p.vy);
   h = mix(h, p.speed);
   h = mixInt(h, p.grounded ? 1 : 0);
+  h = mixStr(h, p.standsOn);
   h = mixInt(h, p.coyote);
   h = mixInt(h, p.jumpBuffer);
   h = mixInt(h, p.jumping ? 1 : 0);

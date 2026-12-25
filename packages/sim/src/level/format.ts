@@ -7,6 +7,11 @@ export const LEVEL_FORMAT = 1;
 /** A level id is also its file name. */
 export const LEVEL_ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
+/** How a level looks. The first one is for levels that name none. */
+export const LEVEL_THEMES = ["park", "rooftops"] as const;
+
+export type LevelTheme = (typeof LEVEL_THEMES)[number];
+
 export type BehaviourData = {
   readonly type: string;
   readonly props: AnyProps;
@@ -27,6 +32,7 @@ export type LevelData = {
   readonly id: string;
   readonly name: string;
   readonly spawnX: number;
+  readonly theme?: LevelTheme;
   /** Ground sections from left to right. A space between two sections is a gap. */
   readonly terrain: readonly (readonly Point[])[];
   readonly elements: readonly ElementData[];

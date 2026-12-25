@@ -1,4 +1,3 @@
-import { GREY_BOX_LEVEL } from "@skate2die/sim";
 import { byId } from "./dom.ts";
 import { Game } from "./game.ts";
 import { Hud } from "./hud.ts";
@@ -14,6 +13,6 @@ new Music(PURE_RACEWAY, settings).startOnFirstAction(window);
 
 const renderer = await Renderer.create(byId("game") as HTMLCanvasElement);
 const screen = new RideScreen(renderer, new Hud(document), settings.scoring);
-const game = new Game(GREY_BOX_LEVEL, screen, new Menu(byId("menu")), settings);
+const game = new Game(screen, new Menu(byId("menu")), settings);
 game.bind(window, byId("pause"));
 game.showMainMenu();

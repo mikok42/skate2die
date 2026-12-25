@@ -49,13 +49,15 @@ An arrow already held at take-off does nothing in the air until it is pressed ag
 
 The grey-box course has kickers, drops, crouch-pop gaps, narrow landings, and crates, cones, and barriers. Hitting an obstacle or falling into a gap is a short crash, then respawn at the last checkpoint flag. The finish line stops the run timer.
 
+Rooftop run is the second course. It adds moving platforms, crumbling planks, wrecking balls, low bars and fans. Duck under a low bar, wait for a platform, and keep moving on a plank before it breaks. Hooks hang over a few gaps as an optional rope line. The course can be finished without the rope.
+
 Three hooks hang over the widest gaps as an optional line. In the air the game marks the point the rope would catch: a hook, the lip or side of the ground, or any solid element. The point is above the rider and ahead, with a clear line from the rider, and the one that swings best wins. A hook wins a close call. Holding E catches that point. If nothing is in reach, E only gives a small miss. A catch on something that moves goes with it, and lets go if that thing disappears. When the rope would cross a corner, it wraps around the corner and swings from there, then unwraps when the catch is visible again. The rope keeps the rider's speed: it turns the fall into a swing, and letting go throws the rider along it. On the rope the arrows swing instead of starting tricks. Everything from take-off to touchdown is one flight, and the rope itself gives no points. A crash or a landing lets go of it. The rope is tuned by the `ROPE_` constants in `packages/content/src/tuning.ts`. A hook has its own range; everything else uses `ROPE_RANGE`.
 
 Debug overlay: fps, frame time, tick, speed.
 
 ## Menu
 
-The game opens with a menu: Play, Options and, on the dev server only, Level editor. Esc during a ride pauses it and offers Resume, Restart, Options and Main menu. The arrow keys choose, Enter or Space selects, Esc goes back. The mouse works everywhere.
+The game opens with a menu: Play, Options and, on the dev server only, Level editor. Play asks for a course. Grey-box course is the first choice and the one the menu ride uses. Esc during a ride pauses it and offers Resume, Restart, Options and Main menu. The arrow keys choose, Enter or Space selects, Esc goes back. The mouse works everywhere.
 
 Options hold the music, its volume and the scoring model, and are stored in the browser. The ride starts on Variety, even if an older scoring choice is still saved. Another scoring model chosen during a pause starts a new run. To add one, add a `Setting` to `Settings` in `apps/client/src/settings.ts` and a row to `apps/client/src/menu/options-page.ts`.
 
@@ -67,7 +69,7 @@ Only when the game server is not running, `npm run editor` starts a server on po
 
 The editor and its save endpoint exist only on the dev server. `npm run build` leaves them out, and a test checks that.
 
-Levels are JSON files in `packages/content/src/levels`. Save writes them there. The game opens with `grey-box-2.json`; to ride another level, open it in the editor and press P.
+Levels are JSON files in `packages/content/src/levels`. Save writes them there. The game opens on the grey-box course; Play then offers Rooftop run as well. To ride another level, open it in the editor and press P.
 
 | Action | How |
 | --- | --- |
@@ -134,6 +136,8 @@ The palette button, its picture and the property panel come from the class. `typ
 An element whose `holdsRope` is true can be caught with the rope from anywhere its shape is touched. Any other solid element can be caught on its outline, unless its class sets `catchesRope` to false. Triggers do that.
 
 `surface` elements lie on the ground and follow its slope. They get the contact hooks.
+
+`platform` elements are decks. The rider can land on one and ride it. A moving platform carries the rider along.
 
 ### Add a behaviour
 
