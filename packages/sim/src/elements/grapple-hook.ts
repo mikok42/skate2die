@@ -17,6 +17,10 @@ export class GrappleHook extends Element<typeof GrappleHook.fields> {
     return true;
   }
 
+  override get catchesRope(): boolean {
+    return false;
+  }
+
   paint(brush: Brush): void {
     brush.rect(-0.03, 0.2, 0.06, 0.6, 0x3a3f4b);
     brush.circle(0, 1.2, 0.48, 0xff5d73);

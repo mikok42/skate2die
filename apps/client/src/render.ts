@@ -78,7 +78,7 @@ export class Renderer {
     g.fill({ color: 0xffffff, alpha: 0.7 });
   }
 
-  draw({ rider: view, elements }: RideView, world: World): void {
+  draw({ rider: view, elements, ropeHeld }: RideView, world: World): void {
     this.levelView?.update(elements);
     const w = this.app.screen.width;
     const h = this.app.screen.height;
@@ -148,6 +148,6 @@ export class Renderer {
     const lean = screenLean(slope);
     this.rider.rotation = crashed ? 1.1 * face : lean + (view.grounded ? 0 : -view.boardSpin * 0.08 * face);
     this.rider.updateLocalTransform();
-    this.ropeView.draw(view, this.rider.localTransform.apply(HAND), dt);
+    this.ropeView.draw(view, this.rider.localTransform.apply(HAND), dt, ropeHeld);
   }
 }

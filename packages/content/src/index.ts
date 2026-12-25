@@ -38,4 +38,5 @@ export {
   ROPE_CUSHION,
   ROPE_PUMP,
   ROPE_PUMP_TOP_SPEED,
+  ROPE_RANGE,
 } from "./tuning.ts";

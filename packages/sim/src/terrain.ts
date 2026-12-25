@@ -36,6 +36,37 @@ export function sampleGround(track: Track, x: number): GroundHit | null {
   return null;
 }
 
+/** Start and end of every ground section: the lips the rope can catch. */
+export function terrainLips(track: Track): { x: number; y: number }[] {
+  const lips: { x: number; y: number }[] = [];
+  for (const line of track.polylines) {
+    const first = line[0];
+    const last = line[line.length - 1];
+    if (first) lips.push({ x: first.x, y: first.y });
+    if (last && last !== first) lips.push({ x: last.x, y: last.y });
+  }
+  return lips;
+}
+
+/**
+ * Corners of the ground: lips, and places where the slope changes.
+ * Read through `sampleGround`, so a later curved surface still reports its own corners.
+ */
+export function terrainCorners(track: Track): { x: number; y: number }[] {
+  const corners = terrainLips(track);
+  const { minX, maxX } = trackBounds(track);
+  const step = 0.25;
+  let prev = sampleGround(track, minX);
+  for (let x = minX + step; x <= maxX; x += step) {
+    const ground = sampleGround(track, x);
+    if (prev && ground && Math.abs(ground.ty - prev.ty) > 0.08) {
+      corners.push({ x: x - step / 2, y: (prev.y + ground.y) / 2 });
+    }
+    prev = ground;
+  }
+  return corners;
+}
+
 export function trackBounds(track: Track): { minX: number; maxX: number; minY: number; maxY: number } {
   let minX = Infinity;
   let maxX = -Infinity;

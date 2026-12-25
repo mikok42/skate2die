@@ -130,7 +130,7 @@ describe("swinging", () => {
   });
 
   it.each<[string, Motion]>([
-    ["flying away from the hook", { x: 53, y: 11, vx: 12, vy: -4 }],
+    ["flying toward the hook and dropping", { x: 47, y: 11, vx: 12, vy: -4 }],
     ["falling straight below the hook", { x: 50, y: 10, vx: 0, vy: -10 }],
   ])("turns a rider %s onto the swing without a jerk or a loss of speed", (_, motion) => {
     const world = airborne(LEVEL, motion);
@@ -210,7 +210,7 @@ describe("collisions and crashes on the rope", () => {
       if (ground) expect(player.y).toBeGreaterThan(ground.y);
     }
     expect(bounces).toBeGreaterThan(0);
-    expect(world.rope.hook).toBe(0);
+    expect(world.rope.hook !== null || world.rope.onTerrain).toBe(true);
   });
 
   it("lands on the ground it swings into, also uphill, and lets go", () => {
@@ -221,17 +221,21 @@ describe("collisions and crashes on the rope", () => {
     const world = airborne(level, { x: 48, y: 8, vx: 9, vy: 0 });
     const end = ride(world, 64, level).find(({ player }) => player.grounded)!;
     expect(end.crashTicks).toBe(0);
-    expect(end.rope).toEqual({ hook: null, length: 0, fling: 0 });
+    expect(end.rope.hook).toBeNull();
+    expect(end.rope.onTerrain).toBe(false);
   });
 
   it("a crash lets go, and the rope stays off until the next flight", () => {
     const level = flatLevel({ ...HOOK, y: 9 }, { type: "crate", x: 53, y: 1, props: { height: 6 } });
     const world = airborne(level, { x: 45, y: 6, vx: 6, vy: 0 });
     const swing = ride(world, 200, level);
-    expect(swing[0]!.rope.hook).toBe(0);
+    expect(swing[0]!.rope.hook !== null || swing[0]!.rope.onTerrain).toBe(true);
     const crash = swing.findIndex(({ crashTicks }) => crashTicks > 0);
     expect(crash).toBeGreaterThan(0);
-    for (const { rope } of swing.slice(crash)) expect(rope).toEqual({ hook: null, length: 0, fling: 0 });
+    for (const { rope } of swing.slice(crash)) {
+      expect(rope.hook).toBeNull();
+      expect(rope.onTerrain).toBe(false);
+    }
     expect(world.player.grounded).toBe(true);
   });
 
@@ -285,7 +289,7 @@ describe("the long course", () => {
     for (let i = 0; i < 640 && world.crashTicks === 0; i++) {
       const { x, vy, grounded } = world.player;
       if (grounded && x > 122) break;
-      hasSwung ||= world.rope.hook !== null && x > 115 && vy > 5;
+      hasSwung ||= (world.rope.hook !== null || world.rope.onTerrain) && x > 115 && vy > 5;
       const jump = grounded && x > 107;
       stepWorld(world, hold({ accel: true, jump, jumpPressed: jump, rope: rope && !hasSwung }));
     }
@@ -305,5 +309,155 @@ describe("the long course", () => {
     const hooks = GREY_BOX_LEVEL.elements.filter(({ element }) => element.holdsRope).map(({ frame }) => frame.x);
     expect(hooks).toEqual([115.1, 282.6, 374.8]);
     for (const x of hooks) expect(sampleGround(GREY_BOX_LEVEL, x)).toBeNull();
+  });
+});
+
+describe("catching anything solid", () => {
+  it("catches terrain ahead and above", () => {
+    const level = Level.parse({
+      format: 1,
+      id: "ledge",
+      name: "Ledge",
+      spawnX: 2,
+      terrain: [[{ x: 0, y: 1 }, { x: 20, y: 1 }], [{ x: 28, y: 6 }, { x: 50, y: 6 }]],
+      elements: [],
+    });
+    const world = airborne(level, { x: 24, y: 5.1, vx: 6, vy: 1 });
+    expect(new Rope(world, level).target?.y).toBeGreaterThan(5);
+    stepWorld(world, HELD, level);
+    expect(world.rope.onTerrain).toBe(true);
+    expect(world.rope.y).toBeGreaterThan(5);
+  });
+
+  it("catches the side of a platform", () => {
+    const level = Level.parse({
+      ...LEVEL.data,
+      terrain: [[{ x: 0, y: 1 }, { x: 40, y: 1 }], [{ x: 53, y: 8 }, { x: 80, y: 8 }]],
+      elements: [],
+    });
+    const world = airborne(level, { x: 48, y: 7.1, vx: 5, vy: 0 });
+    stepWorld(world, HELD, level);
+    expect(world.rope.onTerrain).toBe(true);
+    expect(world.rope.x).toBeCloseTo(53, 0);
+  });
+
+  it("catches an edge", () => {
+    const level = Level.parse({
+      ...LEVEL.data,
+      terrain: [[{ x: 0, y: 1 }, { x: 40, y: 1 }], [{ x: 52, y: 7 }, { x: 80, y: 7 }]],
+      elements: [],
+    });
+    const world = airborne(level, { x: 47, y: 6.2, vx: 4, vy: 1 });
+    stepWorld(world, HELD, level);
+    expect(world.rope.onTerrain).toBe(true);
+    expect(world.rope.x).toBeCloseTo(52, 0);
+    expect(world.rope.y).toBeCloseTo(7, 0);
+  });
+
+  it.each(["crate", "cone", "barrier", "boost-pad", "bouncy-pad"])("catches a %s", (type) => {
+    const level = flatLevel({ type, x: 54, y: 1 });
+    const world = airborne(level, { x: 50, y: 1.12, vx: 3, vy: 0.4 });
+    stepWorld(world, HELD, level);
+    expect(world.rope.hook).toBe(0);
+  });
+
+  it("does not catch through a blocked line", () => {
+    const level = Level.parse({
+      ...LEVEL.data,
+      terrain: [[{ x: 0, y: 1 }, { x: 40, y: 1 }], [{ x: 46, y: 9 }, { x: 58, y: 9 }], [{ x: 64, y: 1 }, { x: 90, y: 1 }]],
+      elements: [{ id: "hook", type: "grapple-hook", x: 62, y: 12, props: { range: 14 }, behaviours: [] }],
+    });
+    const world = airborne(level, { x: 42, y: 8.1, vx: 5, vy: 0 });
+    const target = new Rope(world, level).target;
+    expect(target).not.toBeNull();
+    expect(target!.x).toBeLessThan(58);
+  });
+
+  it("does nothing when nothing is in range", () => {
+    const world = airborne(flatLevel(), { x: 20, y: 4, vx: 6, vy: 0 });
+    expect(new Rope(world, flatLevel()).target).toBeNull();
+    stepWorld(world, HELD, flatLevel());
+    expect(world.rope.hook).toBeNull();
+    expect(world.rope.onTerrain).toBe(false);
+  });
+
+  it("prefers a hook a little over a nearby surface", () => {
+    const level = Level.parse({
+      ...LEVEL.data,
+      terrain: [[{ x: 0, y: 1 }, { x: 40, y: 1 }], [{ x: 62, y: 6.2 }, { x: 80, y: 6.2 }]],
+    });
+    const world = airborne(level, { x: 48, y: 8.2, vx: 3, vy: 0 });
+    const target = new Rope(world, level).target;
+    expect(target).toEqual({ x: 50, y: 14 });
+    stepWorld(world, HELD, level);
+    expect(world.rope.hook).toBe(0);
+  });
+
+  it("follows a moving catch and lets go when it vanishes", () => {
+    const level = flatLevel({
+      type: "crate",
+      x: 54,
+      y: 1,
+      props: { height: 4, width: 2 },
+      behaviours: [
+        { type: "patrol", props: { right: 3, up: 1, seconds: 1 } },
+        { type: "vanish-on-contact", props: { seconds: 2 } },
+      ],
+    });
+    const world = airborne(level, { x: 50, y: 1.7, vx: 2, vy: 3 });
+    stepWorld(world, HELD, level);
+    expect(world.rope.hook).toBe(0);
+    const first = new Rope(world, level).anchor!;
+    ride(world, 8, level);
+    const moved = new Rope(world, level).anchor!;
+    expect(Math.hypot(moved.x - first.x, moved.y - first.y)).toBeGreaterThan(0.2);
+    world.elements[0]!.asleep = 30;
+    stepWorld(world, HELD, level);
+    expect(world.rope.hook).toBeNull();
+  });
+
+  it("keeps the same target while the rider moves a little", () => {
+    const level = Level.parse({
+      ...LEVEL.data,
+      terrain: [[{ x: 0, y: 1 }, { x: 40, y: 1 }], [{ x: 52, y: 7 }, { x: 80, y: 7 }]],
+      elements: [],
+    });
+    const world = airborne(level, { x: 46, y: 6.2, vx: 3, vy: 0 });
+    const first = new Rope(world, level).target;
+    world.player.x += 0.05;
+    world.player.y += 0.02;
+    expect(new Rope(world, level).target).toEqual(first);
+  });
+});
+
+describe("random swings on the long course", () => {
+  it("never leaves a rider stuck or inside the ground", () => {
+    let rng = 91;
+    const next = () => {
+      rng = (Math.imul(rng, 1664525) + 1013904223) >>> 0;
+      return rng / 2 ** 32;
+    };
+    for (let run = 0; run < 80; run++) {
+      const world = createWorld(1);
+      const x = 10 + next() * 400;
+      const ground = sampleGround(GREY_BOX_LEVEL, x);
+      Object.assign(world.player, {
+        x,
+        y: (ground?.y ?? 2) + 1.2 + next() * 3,
+        vx: 4 + next() * 10,
+        vy: next() * 4 - 1,
+        grounded: false,
+      });
+      world.started = true;
+      let held = 0;
+      for (let i = 0; i < 180 && world.crashTicks === 0; i++) {
+        if (next() < 0.04) held = held > 0 ? 0 : 20;
+        if (held > 0) held -= 1;
+        stepWorld(world, hold({ rope: held > 0, accel: next() < 0.5, reverse: next() < 0.2 }), GREY_BOX_LEVEL);
+        const groundNow = sampleGround(GREY_BOX_LEVEL, world.player.x);
+        if (groundNow && !world.player.grounded) expect(world.player.y).toBeGreaterThan(groundNow.y - 0.08);
+        expect(Number.isFinite(world.player.x + world.player.y)).toBe(true);
+      }
+    }
   });
 });

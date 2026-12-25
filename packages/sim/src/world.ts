@@ -40,7 +40,7 @@ export function createPlayer(level: Level = GREY_BOX_LEVEL, spawnX = level.spawn
 }
 
 export function createRope(): RopeState {
-  return { hook: null, length: 0, fling: 0 };
+  return { hook: null, onTerrain: false, x: 0, y: 0, wrapX: null, wrapY: null, length: 0, fling: 0 };
 }
 
 export function createWorld(seed = 1, level: Level = GREY_BOX_LEVEL, model: ScoreModelId = "variety"): World {

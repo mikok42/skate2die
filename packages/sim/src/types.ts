@@ -32,9 +32,25 @@ export type PlayerState = {
 };
 
 export type RopeState = {
-  /** Index of the caught hook in the level's elements. */
+  /**
+   * What the rope is tied to.
+   * - null: free, or tied to terrain
+   * - 0 or more: index of the caught element
+   * Terrain catches use `onTerrain`.
+   */
   hook: number | null;
-  /** How far from the hook the rider can get. */
+  /** True when the rope is tied to terrain rather than an element. */
+  onTerrain: boolean;
+  /**
+   * Catch point. Local to the element when `hook` is set, world coordinates for terrain.
+   * A hook stores its origin.
+   */
+  x: number;
+  y: number;
+  /** Corner the rope is wrapped around, in world coordinates, or null. */
+  wrapX: number | null;
+  wrapY: number | null;
+  /** How far from the catch the rider can get, along the rope. */
   length: number;
   /** Sideways speed the last swing gave the rider. Until touchdown, the air speed limit does not cut below it. */
   fling: number;

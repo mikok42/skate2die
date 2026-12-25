@@ -18,7 +18,7 @@ export type Input = {
   keyAccel: boolean;
   keyReverse: boolean;
   pop: boolean;
-  /** Held to catch a hook and swing. */
+  /** Held to catch a hook or a solid point and swing. */
   rope: boolean;
 };
 

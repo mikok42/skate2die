@@ -15,6 +15,10 @@ export class FinishLine extends Element<typeof FinishLine.fields> {
     return new Gate();
   }
 
+  override get catchesRope(): boolean {
+    return false;
+  }
+
   override onTriggerEnter({ rider }: HookContext): void {
     rider.finish();
   }

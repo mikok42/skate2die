@@ -10,29 +10,34 @@ const RAYS = 6;
 
 type Burst = Point & { age: number };
 
-/** Draws the rope, the hook in reach and a small burst where the rope is caught or let go. In world pixels. */
+/** Draws the rope, the point in reach, a miss, and a small burst where the rope is caught or let go. In world pixels. */
 export class RopeView {
   readonly graphics = new Graphics();
   #bursts: Burst[] = [];
   #wasCaught = false;
+  #wasHeld = false;
   #time = 0;
 
   reset(): void {
     this.#bursts = [];
     this.#wasCaught = false;
+    this.#wasHeld = false;
   }
 
   /** `hand` is where the rider holds the rope. */
-  draw({ rope, grounded }: ViewState, hand: Point, dt: number): void {
+  draw({ rope, grounded }: ViewState, hand: Point, dt: number, ropeHeld = false): void {
     this.#time += dt;
     this.#bursts = this.#bursts.filter((burst) => (burst.age += dt) < BURST_SECONDS);
     const hook = rope.anchor && toPixels(rope.anchor);
     if (!!hook !== this.#wasCaught) this.#bursts.push({ ...(hook ?? hand), age: 0 });
     this.#wasCaught = !!hook;
+    const missed = ropeHeld && !this.#wasHeld && !grounded && !rope.anchor && !rope.target;
+    this.#wasHeld = ropeHeld;
 
     this.graphics.clear();
     if (hook) this.#rope(hand, hook, rope.slack * SCALE);
     else if (rope.target && !grounded) this.#highlight(toPixels(rope.target));
+    if (missed) this.#bursts.push({ ...hand, age: 0 });
     for (const burst of this.#bursts) this.#burst(burst);
   }
 

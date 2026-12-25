@@ -45,3 +45,5 @@ export const ROPE_CUSHION = 120;
 export const ROPE_PUMP = 7;
 /** Pumping adds nothing to a swing that is this fast at its bottom, in m/s. */
 export const ROPE_PUMP_TOP_SPEED = 20;
+/** How far the rope reaches for terrain and solid elements, in m. A hook uses its own range. */
+export const ROPE_RANGE = 9;

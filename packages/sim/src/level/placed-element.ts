@@ -27,16 +27,16 @@ export class PlacedElement {
   readonly type: string;
   readonly element: AnyElement;
   readonly frame: Frame;
-  readonly #body: Body;
+  readonly body: Body;
   readonly #behaviours: readonly AnyBehaviour[];
 
   constructor(data: ElementData, track: Track) {
     this.id = data.id;
     this.type = data.type;
     this.element = ELEMENTS.create(data.type, data.props);
-    this.#body = ELEMENTS.get(data.type).body;
+    this.body = ELEMENTS.get(data.type).body;
     this.#behaviours = data.behaviours.map(({ type, props }) => BEHAVIOURS.create(type, props));
-    this.frame = this.#body === "surface" ? Frame.onGround(data, track) : new Frame(data);
+    this.frame = this.body === "surface" ? Frame.onGround(data, track) : new Frame(data);
   }
 
   initialState(): ElementState {
@@ -67,13 +67,13 @@ export class PlacedElement {
     if (state.touching) {
       if (!wasTouching) {
         call("onContactStart");
-        if (this.#body === "obstacle") call("onCollision");
-        if (this.#body === "trigger") call("onTriggerEnter");
+        if (this.body === "obstacle") call("onCollision");
+        if (this.body === "trigger") call("onTriggerEnter");
       }
       call("onContact");
     } else if (wasTouching) {
       call("onContactEnd");
-      if (this.#body === "trigger") call("onTriggerExit");
+      if (this.body === "trigger") call("onTriggerExit");
     }
   }
 

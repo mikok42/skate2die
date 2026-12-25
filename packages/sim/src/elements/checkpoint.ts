@@ -10,6 +10,10 @@ export class Checkpoint extends Element<typeof Checkpoint.fields> {
     return new Gate();
   }
 
+  override get catchesRope(): boolean {
+    return false;
+  }
+
   override onTriggerEnter({ rider, self }: HookContext): void {
     rider.saveCheckpoint(self.x);
   }

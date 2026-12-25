@@ -39,7 +39,7 @@ npm run typecheck
 | Shove-it | Arrow Right while airborne |
 | Grab (hold) | Arrow Down while airborne |
 | Steer in the air | A and D |
-| Swing on a rope | Hold E in the air near a hook, release to let go |
+| Swing on a rope | Hold E in the air near a hook, an edge or anything solid, release to let go |
 | Swing harder | Left and Right, or A and D, on the rope |
 | Restart | R |
 | Scoring model: Variety, Chain, Pairs | 1, 2, 3. Starts a new run |
@@ -49,7 +49,7 @@ An arrow already held at take-off does nothing in the air until it is pressed ag
 
 The grey-box course has kickers, drops, crouch-pop gaps, narrow landings, and crates, cones, and barriers. Hitting an obstacle or falling into a gap is a short crash, then respawn at the last checkpoint flag. The finish line stops the run timer.
 
-Three hooks hang over the widest gaps as an optional line. A hook in reach glows. The rope keeps the rider's speed: it turns the fall into a swing, and letting go throws the rider along it. On the rope the arrows swing instead of starting tricks. Everything from take-off to touchdown is one flight, and the rope itself gives no points. A crash or a landing lets go of it. The rope is tuned by the `ROPE_` constants in `packages/content/src/tuning.ts`; the range is a property of each hook.
+Three hooks hang over the widest gaps as an optional line. In the air the game marks the point the rope would catch: a hook, the lip or side of the ground, or any solid element. The point is above the rider and ahead, with a clear line from the rider, and the one that swings best wins. A hook wins a close call. Holding E catches that point. If nothing is in reach, E only gives a small miss. A catch on something that moves goes with it, and lets go if that thing disappears. When the rope would cross a corner, it wraps around the corner and swings from there, then unwraps when the catch is visible again. The rope keeps the rider's speed: it turns the fall into a swing, and letting go throws the rider along it. On the rope the arrows swing instead of starting tricks. Everything from take-off to touchdown is one flight, and the rope itself gives no points. A crash or a landing lets go of it. The rope is tuned by the `ROPE_` constants in `packages/content/src/tuning.ts`. A hook has its own range; everything else uses `ROPE_RANGE`.
 
 Debug overlay: fps, frame time, tick, speed.
 
@@ -131,7 +131,7 @@ The palette button, its picture and the property panel come from the class. `typ
 | `onCollision` | The rider ran into it | `obstacle` |
 | `onTriggerEnter`, `onTriggerExit` | The rider entered or left the zone | `trigger` |
 
-An element whose `holdsRope` is true can be caught with the rope from anywhere its shape is touched.
+An element whose `holdsRope` is true can be caught with the rope from anywhere its shape is touched. Any other solid element can be caught on its outline, unless its class sets `catchesRope` to false. Triggers do that.
 
 `surface` elements lie on the ground and follow its slope. They get the contact hooks.
 

@@ -5,6 +5,7 @@ import { interpolateView, snapshotView, type ViewState } from "./view-state.ts";
 export type RideView = {
   rider: ViewState;
   elements: ElementState[];
+  ropeHeld: boolean;
 };
 
 /** One run through a level: the simulated world plus what to draw between its ticks. */
@@ -50,6 +51,7 @@ export class Ride {
         dx: lerp(state.dx, next.elements[i]!.dx, alpha),
         dy: lerp(state.dy, next.elements[i]!.dy, alpha),
       })),
+      ropeHeld: this.#input.rope,
     };
   }
 }

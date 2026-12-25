@@ -2,7 +2,7 @@ export { createWorld, cloneWorld, createPlayer, respawnAtCheckpoint } from "./wo
 export { stepWorld, playerSpeed } from "./step.ts";
 export { Rope } from "./rope.ts";
 export { hashWorld } from "./hash.ts";
-export { sampleGround, trackBounds } from "./terrain.ts";
+export { sampleGround, terrainCorners, terrainLips, trackBounds } from "./terrain.ts";
 export { prngNext } from "./prng.ts";
 export { lerp } from "./math.ts";
 export { BEHAVIOURS } from "./behaviours/index.ts";

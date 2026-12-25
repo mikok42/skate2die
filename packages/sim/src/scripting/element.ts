@@ -22,6 +22,14 @@ export abstract class Element<F extends Fields = Fields, S extends ScriptState =
     return false;
   }
 
+  /**
+   * Whether the rope can catch the element's outline. Solid by default, so a new element needs no extra code.
+   * Set it to false to opt out. A trigger is not solid unless it says so.
+   */
+  get catchesRope(): boolean {
+    return true;
+  }
+
   /** Draws the element around its origin, the bottom centre. Must not change `state`. */
   abstract paint(brush: Brush, state: Readonly<S>): void;
 }

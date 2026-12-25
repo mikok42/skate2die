@@ -15,7 +15,7 @@ export type ViewState = {
   squash: number;
   grounded: boolean;
   bail: number;
-  /** `target` is the hook that the rope key would catch. */
+  /** `target` is the point that the rope key would catch. */
   rope: { anchor: Point | null; slack: number; target: Point | null };
 };
 
