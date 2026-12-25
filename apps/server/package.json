@@ -4,10 +4,14 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "start": "node --experimental-strip-types src/index.ts"
+    "start": "node src/index.ts",
+    "dev": "node --watch src/index.ts"
   },
   "dependencies": {
+    "@colyseus/core": "0.18.30",
+    "@colyseus/ws-transport": "0.18.5",
     "@skate2die/content": "*",
+    "@skate2die/netcode": "*",
     "@skate2die/protocol": "*",
     "@skate2die/sim": "*"
   }

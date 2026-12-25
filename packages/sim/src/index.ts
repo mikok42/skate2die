@@ -5,6 +5,7 @@ export { hashWorld } from "./hash.ts";
 export { sampleGround, terrainCorners, terrainLips, trackBounds } from "./terrain.ts";
 export { prngNext } from "./prng.ts";
 export { lerp } from "./math.ts";
+export { trickText } from "./trick-text.ts";
 export { BEHAVIOURS } from "./behaviours/index.ts";
 export { ELEMENTS } from "./elements/index.ts";
 export {

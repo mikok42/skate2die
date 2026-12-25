@@ -5,6 +5,7 @@
     "types": ["vite/client", "node"],
     "paths": {
       "@skate2die/content": ["./packages/content/src/index.ts"],
+      "@skate2die/netcode": ["./packages/netcode/src/index.ts"],
       "@skate2die/protocol": ["./packages/protocol/src/index.ts"],
       "@skate2die/sim": ["./packages/sim/src/index.ts"]
     }

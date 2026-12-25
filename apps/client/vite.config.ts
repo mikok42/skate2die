@@ -14,6 +14,7 @@ export default defineConfig({
   resolve: {
     alias: {
       "@skate2die/content": `${root}/packages/content/src/index.ts`,
+      "@skate2die/netcode": `${root}/packages/netcode/src/index.ts`,
       "@skate2die/protocol": `${root}/packages/protocol/src/index.ts`,
       "@skate2die/sim": `${root}/packages/sim/src/index.ts`,
     },

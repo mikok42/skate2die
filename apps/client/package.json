@@ -9,7 +9,9 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@colyseus/sdk": "0.18.10",
     "@skate2die/content": "*",
+    "@skate2die/netcode": "*",
     "@skate2die/protocol": "*",
     "@skate2die/sim": "*",
     "pixi.js": "8.24.0"

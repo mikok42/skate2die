@@ -9,6 +9,7 @@
   "include": ["src", "dev", "vite.config.ts"],
   "references": [
     { "path": "../../packages/content" },
+    { "path": "../../packages/netcode" },
     { "path": "../../packages/protocol" },
     { "path": "../../packages/sim" }
   ]

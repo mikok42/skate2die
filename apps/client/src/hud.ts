@@ -1,5 +1,5 @@
 import { TICK_HZ } from "@skate2die/content";
-import { comboLabel, pendingScore, playerSpeed, scoreModel, STREAK_WINDOW_TICKS, type World } from "@skate2die/sim";
+import { comboLabel, pendingScore, playerSpeed, scoreModel, STREAK_WINDOW_TICKS, trickText, type World } from "@skate2die/sim";
 
 export type FrameStats = { fps: number; frameMs: number };
 
@@ -92,14 +92,4 @@ function streakBar(left: number): string {
   const width = 8;
   const filled = Math.max(0, Math.min(width, Math.round((left / STREAK_WINDOW_TICKS) * width)));
   return `${"█".repeat(filled)}${"░".repeat(width - filled)} ${(left / 64).toFixed(2)} s`;
-}
-
-function trickText(w: World): { text: string; bail: boolean } {
-  const p = w.player;
-  if (w.crashTicks > 0) return { text: "CRASH", bail: true };
-  if (w.finished) return { text: "FINISH", bail: false };
-  if (p.bail > 0) return { text: "BAIL", bail: true };
-  if (!p.grounded) return { text: p.combo, bail: false };
-  if (p.lastTrick && p.trickAge < 90) return { text: p.lastTrick, bail: p.lastTrick === "BAIL" };
-  return { text: "", bail: false };
 }
