@@ -254,6 +254,7 @@ function pressedTricks(score: ScoreState, input: Input): TrickId[] {
 
 function startOrBuffer(score: ScoreState, id: TrickId): void {
   const trick = trickById(id);
+  if (boardTurnBusy(score, trick.channel)) return;
   const run = score.channels[trick.channel];
   if (!run.id) {
     begin(score, trick.channel, id);
@@ -354,6 +355,13 @@ function unfinishedAtTouchdown(score: ScoreState): boolean {
 
 function trickInProgress(score: ScoreState): boolean {
   return CHANNELS.some((channel) => score.channels[channel].id !== null);
+}
+
+/** A kickflip or heelflip cannot turn with a shove-it. A grab still can. */
+function boardTurnBusy(score: ScoreState, channel: TrickChannel): boolean {
+  if (channel === "hands") return false;
+  const other = channel === "roll" ? "yaw" : "roll";
+  return score.channels[other].id !== null;
 }
 
 function endStreak(score: ScoreState): void {

@@ -1,6 +1,6 @@
 export type TrickId = "kickflip" | "heelflip" | "shove-it" | "grab";
 
-/** Tricks on different channels can run together. The same channel queues. */
+/** A grab can run with a board trick. A flip and a shove-it cannot. The same channel queues. */
 export type TrickChannel = "roll" | "yaw" | "hands";
 
 export type TrickPose = {

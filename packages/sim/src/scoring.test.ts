@@ -265,19 +265,56 @@ describe("overlaps", () => {
     expect(world.score.streak).toBe(2);
   });
 
-  it("kickflip and shove-it spin together and blend both poses", () => {
+  it("a shove-it pressed during a kickflip is ignored", () => {
     const world = createWorld(1);
     ride(world, 30);
     jump(world, true);
-    stepWorld(world, hold({ up: true, upPressed: true, right: true, rightPressed: true }));
+    stepWorld(world, hold({ up: true, upPressed: true }));
     ride(world, 6, {});
+    stepWorld(world, hold({ right: true, rightPressed: true }));
     expect(channelTrick(world.score, "roll")).toBe("kickflip");
+    expect(channelTrick(world.score, "yaw")).toBeNull();
+    expect(world.score.poseShove).toBe(0);
+    expect(comboLabel(world.score, true)).not.toContain("SHOVE-IT");
+  });
+
+  it("a kickflip pressed during a shove-it is ignored", () => {
+    const world = createWorld(1);
+    ride(world, 30);
+    jump(world, true);
+    stepWorld(world, hold({ right: true, rightPressed: true }));
+    ride(world, 4, {});
+    stepWorld(world, hold({ up: true, upPressed: true }));
     expect(channelTrick(world.score, "yaw")).toBe("shove-it");
-    expect(world.score.poseFlip).toBeGreaterThan(0);
-    expect(world.score.poseShove).toBeGreaterThan(0);
-    expect(world.player.boardSpin).not.toBe(0);
-    expect(comboLabel(world.score, true)).toContain("KICKFLIP*");
-    expect(comboLabel(world.score, true)).toContain("SHOVE-IT*");
+    expect(channelTrick(world.score, "roll")).toBeNull();
+    expect(world.score.poseFlip).toBe(0);
+  });
+
+  it("a shove-it can start after the kickflip finishes in the air", () => {
+    const world = createWorld(1);
+    ride(world, 30);
+    jump(world, true);
+    stepWorld(world, hold({ up: true, upPressed: true }));
+    ride(world, 18, {});
+    expect(world.score.entries.map((entry) => entry.id)).toEqual(["kickflip"]);
+    stepWorld(world, hold({ right: true, rightPressed: true }));
+    expect(channelTrick(world.score, "yaw")).toBe("shove-it");
+  });
+
+  it.each([
+    ["kickflip", { up: true, upPressed: true }, {}],
+    ["heelflip", { left: true, leftPressed: true }, {}],
+    ["shove-it", { right: true, rightPressed: true }, {}],
+  ] as const)("a grab still overlaps a %s", (id, press, keep) => {
+    const world = createWorld(1);
+    ride(world, 30);
+    jump(world, true);
+    stepWorld(world, hold({ grab: true, grabPressed: true }));
+    ride(world, 2, { grab: true });
+    stepWorld(world, hold({ grab: true, ...press }));
+    ride(world, id === "shove-it" ? 14 : 18, { grab: true, ...keep });
+    expect(world.score.entries.find((entry) => entry.id === id)?.overlapped).toBe(true);
+    expect(comboLabel(world.score, true)).toContain("*");
   });
 
   it("one continuous grab is one grab, and grabbing again is a repeat", () => {
@@ -560,7 +597,7 @@ describe("air arrows", () => {
     expect(turned.player.vx).toBeLessThanOrEqual(vx + 0.01);
     stepWorld(still, hold({}));
     stepWorld(turned, hold({ left: true, leftPressed: true }));
-    expect(channelTrick(turned.score, "roll")).toBe("heelflip");
+    expect(channelTrick(turned.score, "roll")).toBeNull();
     expect(channelTrick(turned.score, "yaw")).toBe("shove-it");
   });
 
