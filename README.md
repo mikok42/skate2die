@@ -1,6 +1,6 @@
 # Skate2Die
 
-Browser skate game. Milestone 1 is local riding only: no networking.
+Browser skate game. Play alone, or ride the long course with one other player.
 
 ## Run
 
@@ -10,9 +10,17 @@ npm install
 npm run dev
 ```
 
-Open [http://127.0.0.1:5173](http://127.0.0.1:5173) or [http://localhost:5173](http://localhost:5173).
+Open [http://127.0.0.1:5173](http://127.0.0.1:5173) or [http://localhost:5173](http://localhost:5173). Play and the level editor work without a game server.
 
-To keep the server running after the terminal closes:
+For two players, start the game and the server together:
+
+```bash
+npm start
+```
+
+The server listens on `127.0.0.1:2567` unless `HOST` or `PORT` says otherwise. The page joins `http://<the page's host>:2567`, or `VITE_SERVER_URL` when that is set. Both players choose Multiplayer and land in the same room.
+
+To keep the game running after the terminal closes:
 
 ```bash
 cd ~/Projects/Skate2Die
@@ -55,7 +63,9 @@ Debug overlay: fps, frame time, tick, speed.
 
 ## Menu
 
-The game opens with a menu: Play, Options and, on the dev server only, Level editor. Esc during a ride pauses it and offers Resume, Restart, Options and Main menu. The arrow keys choose, Enter or Space selects, Esc goes back. The mouse works everywhere.
+The game opens with a menu: Play, Multiplayer, Options and, on the dev server only, Level editor. Esc during a ride pauses it and offers Resume, Restart, Options and Main menu, or Leave during a shared ride. The arrow keys choose, Enter or Space selects, Esc goes back. The mouse works everywhere.
+
+A shared ride never pauses. The other rider keeps going, and so does yours if the menu is open. Riders pass through each other. Points never change the race. A shared ride is always scored by Variety. Each rider has a seat colour and a name; yours is marked `(you)`. The other rider's tricks, bails and rope are drawn from the server. A full room, a different game version, a missing server, a lost connection and a player leaving each show a clear message. A dropped player has 15 seconds to come back to the same seat.
 
 Options hold the music, its volume and the scoring model, and are stored in the browser. The ride starts on Variety, even if an older scoring choice is still saved. Another scoring model chosen during a pause starts a new run. To add one, add a `Setting` to `Settings` in `apps/client/src/settings.ts` and a row to `apps/client/src/menu/options-page.ts`.
 
@@ -176,13 +186,16 @@ export class CrashAfter extends Behaviour<typeof CrashAfter.fields, State> {
   - `elements`, `behaviours` — one file per type
   - `level` — level format, validation and loading
 - `packages/content` — level files and tuning
-- `packages/protocol` — input shape for the later server
+- `packages/protocol` — input shape shared by the client and the server
+- `packages/netcode` — prediction, snapshots and the connection interface; no Colyseus
 - `apps/client` — Vite, PixiJS drawing, keyboard, HUD
   - `src/menu` — menu pages and their rows
   - `src/music` — music player and track
   - `src/editor` — level editor
+  - `src/online` — Colyseus connection and the shared ride
   - `dev` — level file endpoint of the dev server
-- `apps/server` — headless sim smoke check; Colyseus is not started yet
+- `apps/server` — Colyseus room that runs the sim at 64 ticks/s
+- `tools/netlab` — two clients over a delayed line, for measuring corrections, bandwidth and tick time
 
 ## Credits
 
