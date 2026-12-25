@@ -58,3 +58,7 @@ export function gameVersion(level: Level): string {
   for (const letter of serializeLevel(level.data)) hash = Math.imul(hash ^ letter.codePointAt(0)!, 16777619);
   return `${PROTOCOL_VERSION}-${(hash >>> 0).toString(16)}`;
 }
+
+/** The names of the room and of the messages in it. A ride message is a command packet or a snapshot. */
+export const COURSE_ROOM = "course";
+export const MESSAGE = { ride: "ride", roster: "roster" } as const;

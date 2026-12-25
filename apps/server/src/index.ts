@@ -1,9 +1,7 @@
-import { EMPTY_INPUT } from "@skate2die/protocol";
-import { createWorld, hashWorld, stepWorld } from "@skate2die/sim";
+import { startGameServer } from "./game-server.ts";
 
-/** Headless sim smoke check. Networking is not started in milestone 1. */
-const world = createWorld(1);
-for (let i = 0; i < 64; i++) {
-  stepWorld(world, { ...EMPTY_INPUT, accel: true });
-}
-console.log(`skate2die sim tick=${world.tick} hash=${hashWorld(world)} x=${world.player.x.toFixed(3)}`);
+/** Only this computer can connect unless HOST says otherwise. */
+const { HOST: host = "127.0.0.1", PORT = "2567" } = process.env;
+
+const { port } = await startGameServer({ host, port: Number(PORT) });
+console.log(`Skate2Die server is ready at http://${host}:${port}`);

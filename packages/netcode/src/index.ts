@@ -3,9 +3,11 @@ export type { RideCommand } from "./command.ts";
 export {
   type Connection,
   type ConnectionListener,
+  COURSE_ROOM,
   gameVersion,
   JoinError,
   type JoinOptions,
+  MESSAGE,
   REFUSAL,
   type Refusal,
   type Roster,
