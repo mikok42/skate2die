@@ -50,6 +50,7 @@ export type ScoreState = {
   locked: Record<ArrowName, boolean>;
   streak: number;
   streakLeft: number;
+  streakLostTicks: number;
   flash: "banked" | "lost" | "streak" | "";
   flashTicks: number;
   flashAmount: number;
@@ -76,6 +77,7 @@ export function createScore(model: ScoreModelId = "variety"): ScoreState {
     locked: { up: false, down: false, left: false, right: false },
     streak: 0,
     streakLeft: 0,
+    streakLostTicks: 0,
     flash: "",
     flashTicks: 0,
     flashAmount: 0,
@@ -195,6 +197,7 @@ export function landCombo(score: ScoreState, bailed: boolean): void {
 /** Counts the 4 s gap and the flash. A trick still in the air holds the timer. */
 export function tickScore(score: ScoreState): void {
   if (score.flashTicks > 0) score.flashTicks -= 1;
+  if (score.streakLostTicks > 0) score.streakLostTicks -= 1;
   if (score.jumpHeightTicks > 0) score.jumpHeightTicks -= 1;
   if (score.streakLeft <= 0 || trickInProgress(score)) return;
   score.streakLeft -= 1;
@@ -358,7 +361,10 @@ function endStreak(score: ScoreState): void {
   score.streak = 0;
   score.streakLeft = 0;
   score.repeats = {};
-  if (had && score.flash !== "lost") showFlash(score, "streak", 0);
+  if (had) {
+    score.streakLostTicks = FLASH_TICKS;
+    if (score.flash !== "lost") showFlash(score, "streak", 0);
+  }
 }
 
 function blendPoses(score: ScoreState): void {

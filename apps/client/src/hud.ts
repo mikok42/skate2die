@@ -38,7 +38,10 @@ export class Hud {
 
     this.#score.textContent = scoreText(world);
     this.#score.classList.toggle("banked", world.score.flash === "banked" && world.score.flashTicks > 0);
-    this.#score.classList.toggle("lost", (world.score.flash === "lost" || world.score.flash === "streak") && world.score.flashTicks > 0);
+    this.#score.classList.toggle(
+      "lost",
+      world.score.streakLostTicks > 0 || ((world.score.flash === "lost" || world.score.flash === "streak") && world.score.flashTicks > 0),
+    );
 
     this.#jump.textContent =
       world.score.jumpHeightTicks > 0 ? `HEIGHT ${world.score.jumpHeight.toFixed(1)} m` : "";
@@ -81,7 +84,7 @@ function scoreText(world: World): string {
   }
   if (score.flashTicks > 0 && score.flash === "banked") lines.push(`BANKED ${score.flashAmount}`);
   if (score.flashTicks > 0 && score.flash === "lost") lines.push(`LOST ${score.flashAmount.toFixed(1)}`);
-  if (score.flashTicks > 0 && score.flash === "streak") lines.push("STREAK LOST");
+  if (score.streakLostTicks > 0) lines.push("STREAK LOST");
   return lines.join("\n");
 }
 
@@ -96,7 +99,7 @@ function trickText(w: World): { text: string; bail: boolean } {
   if (w.crashTicks > 0) return { text: "CRASH", bail: true };
   if (w.finished) return { text: "FINISH", bail: false };
   if (p.bail > 0) return { text: "BAIL", bail: true };
-  if (!p.grounded && p.combo) return { text: p.combo, bail: false };
+  if (!p.grounded) return { text: p.combo, bail: false };
   if (p.lastTrick && p.trickAge < 90) return { text: p.lastTrick, bail: p.lastTrick === "BAIL" };
   return { text: "", bail: false };
 }

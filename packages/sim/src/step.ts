@@ -50,13 +50,13 @@ function quantizePlayer(p: PlayerState): void {
 }
 
 function setCombo(p: PlayerState, score: World["score"]): void {
-  p.combo = comboLabel(score, p.jumping || !p.grounded);
+  p.combo = comboLabel(score, p.jumping || score.pendingOllie > 0);
 }
 
 function land(p: PlayerState, groundY: number, tx: number, ty: number, bailTrick: boolean): void {
   const impact = p.vy < 0 ? -p.vy : 0;
   const names: string[] = [];
-  if (p.jumping || p.combo.includes("OLLIE")) names.push(p.popped ? "HIGH OLLIE" : "OLLIE");
+  if (p.jumping) names.push(p.popped ? "HIGH OLLIE" : "OLLIE");
   if (p.kickflip >= KICKFLIP_TICKS) names.push("KICKFLIP");
   if (p.grabTicks >= GRAB_MIN_TICKS) names.push("GRAB");
 
@@ -81,6 +81,7 @@ function land(p: PlayerState, groundY: number, tx: number, ty: number, bailTrick
     p.combo = "";
   } else if (p.combo) {
     p.lastTrick = p.combo;
+    p.combo = "";
   } else if (names.length > 0) {
     p.lastTrick = names.join(" + ");
     p.trickAge = 0;
@@ -385,7 +386,10 @@ export function stepWorld(world: World, input: Input, level: Level = GREY_BOX_LE
   }
 
   if (!tookOff && wasGrounded && !p.grounded) noteTakeoff(world.score, input, p.jumping, p.y, p.popped);
-  if (!p.grounded) notePeak(world.score, p.y);
+  if (!p.grounded) {
+    notePeak(world.score, p.y);
+    setCombo(p, world.score);
+  }
   if (!wasGrounded && p.grounded) landCombo(world.score, p.lastTrick === "BAIL" && p.trickAge === 0);
 
   if (fellInGap(world.player, level) || leftLevel(world.player, level)) beginCrash(world);

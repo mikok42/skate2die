@@ -363,6 +363,7 @@ describe("streak", () => {
     expect(world.score.total).toBe(banked);
     expect(world.score.streak).toBe(0);
     expect(world.score.flash).toBe("lost");
+    expect(world.score.streakLostTicks).toBeGreaterThan(0);
   });
 
   it("a bail loses the whole flight and keeps points already banked", () => {
@@ -380,6 +381,7 @@ describe("streak", () => {
     expect(world.score.total).toBe(banked);
     expect(world.score.streak).toBe(0);
     expect(world.score.flash).toBe("lost");
+    expect(world.score.streakLostTicks).toBeGreaterThan(0);
   });
 
   it("ends after 4 s without a trick, and not one tick sooner", () => {
@@ -398,6 +400,7 @@ describe("streak", () => {
     stepWorld(world, hold({}));
     expect(world.score.streak).toBe(0);
     expect(world.score.flash).toBe("streak");
+    expect(world.score.streakLostTicks).toBeGreaterThan(0);
   });
 
   it("counts a repeated trick over the whole streak", () => {
@@ -495,6 +498,34 @@ describe("jumps", () => {
     expect(rolled.crashTicks).toBe(0);
     expect(rolled.player.grounded).toBe(true);
     expect(rolled.score.jumpHeightTicks).toBe(0);
+    expect(rolled.player.combo).not.toContain("OLLIE");
+    expect(rolled.player.lastTrick).not.toContain("OLLIE");
+  });
+
+  it("rolling off the ramp does not show OLLIE or the previous trick", () => {
+    const world = createWorld(1);
+    ride(world, 30);
+    jump(world, true);
+    stepWorld(world, hold({ up: true, upPressed: true }));
+    ride(world, 18, {});
+    land(world);
+    expect(world.player.lastTrick).toContain("KICKFLIP");
+    world.player.x = 69.4;
+    world.player.y = 5.68;
+    world.player.speed = 10;
+    world.player.vx = 10;
+    world.player.grounded = true;
+    let sawAir = false;
+    for (let i = 0; i < 80; i++) {
+      stepWorld(world, hold({ accel: true }));
+      if (!world.player.grounded) {
+        sawAir = true;
+        expect(world.player.combo).toBe("");
+      }
+      if (world.player.grounded && sawAir) break;
+    }
+    expect(sawAir).toBe(true);
+    expect(world.player.combo).toBe("");
   });
 });
 

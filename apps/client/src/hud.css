@@ -18,12 +18,13 @@
 #trick {
   position: absolute;
   top: 18%;
-  left: 0;
-  right: 0;
+  left: 16px;
+  right: 280px;
   text-align: center;
-  font-size: 42px;
+  font-size: clamp(22px, 2.4vw, 36px);
   font-weight: 700;
   letter-spacing: 0.04em;
+  line-height: 1.15;
   text-shadow: 0 2px 8px #000;
 }
 
@@ -40,10 +41,11 @@
   position: absolute;
   top: 52px;
   right: 16px;
+  max-width: 250px;
   text-align: right;
   font-size: 16px;
   line-height: 1.4;
-  white-space: pre;
+  white-space: pre-wrap;
   text-shadow: 0 1px 2px #000;
 }
 
