@@ -23,7 +23,7 @@ export type { ElementClass } from "./scripting/element.ts";
 export { type AnyProps, defaultsOf, type Field, type Fields, type FieldValue } from "./scripting/fields.ts";
 export type { Bounds } from "./scripting/shape.ts";
 export type { World, PlayerState, TrickId } from "./types.ts";
-export { pendingScore, comboLabel, OLLIE_POINTS, STREAK_WINDOW_TICKS, streakMultiplier } from "./scoring/combo.ts";
+export { pendingScore, comboLabel, OLLIE_POINTS, HIGH_OLLIE_POINTS, JUMP_HEIGHT_SCALE, STREAK_WINDOW_TICKS, streakMultiplier } from "./scoring/combo.ts";
 export { scoreModel, scoreModels } from "./scoring/models.ts";
 export { allTricks } from "./scoring/tricks.ts";
 export type { ScoreModelId, ScoreBreakdown } from "./scoring/models.ts";

@@ -7,13 +7,8 @@ import { PairModel } from "./scoring/pair-model.ts";
 import { VarietyModel } from "./scoring/variety-model.ts";
 import { allTricks } from "./scoring/tricks.ts";
 
-it("only the kickflip declares a bail when it is unfinished at landing", () => {
-  expect(allTricks().map((trick) => [trick.id, trick.unfinishedLanding])).toEqual([
-    ["kickflip", "bail"],
-    ["heelflip", "keep"],
-    ["shove-it", "keep"],
-    ["grab", "keep"],
-  ]);
+it("every unfinished trick bails the landing", () => {
+  expect(allTricks().map((trick) => trick.id)).toEqual(["kickflip", "heelflip", "shove-it", "grab"]);
 });
 
 function hold(partial: Partial<Input>): Input {
@@ -120,7 +115,7 @@ describe("combo rules", () => {
     ["heelflip", { left: true, leftPressed: true }, {}],
     ["shove-it", { right: true, rightPressed: true }, {}],
     ["grab", { grab: true, grabPressed: true }, { grab: true }],
-  ] as const)("an unfinished %s scores nothing and ends the streak", (id, press, keep) => {
+  ] as const)("an unfinished %s bails, loses the flight and ends the streak", (id, press, keep) => {
     const world = createWorld(1);
     ride(world, 30);
     jump(world, true);
@@ -139,18 +134,13 @@ describe("combo rules", () => {
     landHolding(world, keep);
     expect(world.crashTicks).toBe(0);
     expect(world.score.entries).toEqual([]);
-    expect(world.score.total).toBe(kept === "shove-it" ? 90 : 110);
+    expect(world.score.total).toBe(0);
     expect(world.score.streak).toBe(0);
-    expect(world.score.flash === "streak" || world.score.flash === "banked").toBe(true);
-    if (id === "kickflip") {
-      expect(world.player.bail).toBe(28);
-      expect(world.player.lastTrick).toBe("BAIL");
-      expect(world.player.speed).toBeLessThan(Math.abs(speed) * 0.5);
-    } else {
-      expect(world.player.bail).toBe(0);
-      expect(world.player.lastTrick).not.toBe("BAIL");
-      expect(world.player.speed).toBeGreaterThan(Math.abs(speed) * 0.7);
-    }
+    expect(world.score.flash).toBe("lost");
+    expect(world.player.bail).toBe(28);
+    expect(world.player.lastTrick).toBe("BAIL");
+    expect(world.player.speed).toBeLessThan(Math.abs(speed) * 0.5);
+    expect(world.score.jumpHeightTicks).toBeGreaterThan(0);
   });
 
   it("ollie adds a flat 10 outside the model", () => {
@@ -170,7 +160,7 @@ describe("combo rules", () => {
     stepWorld(world, hold({ up: true, upPressed: true }));
     ride(world, 18, {});
     expect(world.score.total).toBe(0);
-    expect(pendingScore(world.score).total).toBe(110);
+    expect(pendingScore(world.score).total).toBe(130);
     world.player.y = -8;
     stepWorld(world, hold({}));
     expect(world.crashTicks).toBeGreaterThan(0);
@@ -255,9 +245,9 @@ describe("overlaps", () => {
     const values = Object.fromEntries(world.score.entries.map((entry) => [entry.id, entry.value]));
     expect(values.grab).toBe(75);
     expect(values.kickflip).toBe(150);
-    expect(pendingScore(world.score).total).toBe(572.5);
+    expect(pendingScore(world.score).total).toBe(592.5);
     land(world);
-    expect(world.score.total).toBe(573);
+    expect(world.score.total).toBe(593);
     expect(world.score.streak).toBe(2);
   });
 
@@ -271,7 +261,7 @@ describe("overlaps", () => {
     stepWorld(world, hold({ up: true, upPressed: true }));
     ride(world, 18, {});
     land(world);
-    expect(world.score.total).toBe(385);
+    expect(world.score.total).toBe(405);
     expect(world.score.streak).toBe(2);
   });
 
@@ -321,7 +311,7 @@ describe("overlaps", () => {
     stepWorld(world, hold({}));
     expect(world.score.entries.map((entry) => entry.id)).toEqual(["kickflip", "grab"]);
     // grab started first: 75 + 150 * 1.5 = 300, plus ollie 10
-    expect(pendingScore(world.score).total).toBe(385);
+    expect(pendingScore(world.score).total).toBe(405);
   });
 });
 
@@ -345,10 +335,10 @@ describe("streak", () => {
     ride(world, 30);
     kickflip(world);
     expect(world.score.streak).toBe(1);
-    expect(world.score.total).toBe(110);
+    expect(world.score.total).toBe(130);
     shove(world);
     expect(world.score.streak).toBe(2);
-    expect(world.score.total).toBe(110 + Math.round(80 * 1.25 + 10));
+    expect(world.score.total).toBe(130 + Math.round(80 * 1.25 + 30));
   });
 
   it("caps the multiplier at 4", () => {
@@ -375,7 +365,7 @@ describe("streak", () => {
     expect(world.score.flash).toBe("lost");
   });
 
-  it("ends on a failed trick after banking the finished ones", () => {
+  it("a bail loses the whole flight and keeps points already banked", () => {
     const world = createWorld(1);
     ride(world, 30);
     kickflip(world);
@@ -387,8 +377,9 @@ describe("streak", () => {
     stepWorld(world, hold({ up: true, upPressed: true }));
     land(world);
     expect(world.player.bail).toBe(28);
-    expect(world.score.total).toBe(banked + Math.round(80 * 1.25 + 10));
+    expect(world.score.total).toBe(banked);
     expect(world.score.streak).toBe(0);
+    expect(world.score.flash).toBe("lost");
   });
 
   it("ends after 4 s without a trick, and not one tick sooner", () => {
@@ -413,10 +404,10 @@ describe("streak", () => {
     const world = createWorld(1);
     ride(world, 30);
     kickflip(world);
-    expect(world.score.total).toBe(110);
+    expect(world.score.total).toBe(130);
     kickflip(world);
     expect(world.score.streak).toBe(2);
-    expect(world.score.total).toBe(110 + Math.round(50 * 1.25 + 10));
+    expect(world.score.total).toBe(130 + Math.round(50 * 1.25 + 30));
   });
 
   it("an ollie does not refresh the 4 s timer", () => {
@@ -430,6 +421,80 @@ describe("streak", () => {
     expect(world.score.streak).toBe(1);
     expect(world.score.streakLeft).toBeLessThan(left);
     expect(world.score.streakLeft).toBeLessThan(256);
+  });
+});
+
+describe("jumps", () => {
+  it("a high ollie pays 30 outside the multiplier and does not refresh the streak", () => {
+    const world = createWorld(1);
+    ride(world, 30);
+    jump(world, true);
+    stepWorld(world, hold({ up: true, upPressed: true }));
+    ride(world, 18, {});
+    land(world);
+    expect(world.score.total).toBe(130);
+    ride(world, 40, {});
+    const left = world.score.streakLeft;
+    for (let i = 0; i < 8; i++) stepWorld(world, hold({ accel: true, grab: true }));
+    stepWorld(world, hold({ accel: true, jump: true, jumpPressed: true, pop: true }));
+    expect(pendingScore(world.score).total).toBe(30);
+    expect(comboLabel(world.score, true)).toContain("HIGH OLLIE");
+    land(world);
+    expect(world.score.total).toBe(160);
+    expect(world.score.streak).toBe(1);
+    expect(world.score.streakLeft).toBeLessThan(left);
+  });
+
+  it("shows ordinary and high ollie height after landing, and after a bail", () => {
+    const ordinary = createWorld(1);
+    ride(ordinary, 30);
+    jump(ordinary);
+    land(ordinary);
+    expect(ordinary.score.jumpHeight).toBe(1.4);
+    expect(ordinary.score.jumpHeightTicks).toBeGreaterThan(0);
+
+    const high = createWorld(1);
+    ride(high, 30);
+    for (let i = 0; i < 8; i++) stepWorld(high, hold({ accel: true, grab: true }));
+    stepWorld(high, hold({ accel: true, jump: true, jumpPressed: true, pop: true }));
+    land(high);
+    expect(high.score.jumpHeight).toBe(2.7);
+    expect(high.score.total).toBe(30);
+
+    const bailed = createWorld(1);
+    ride(bailed, 30);
+    jump(bailed, true);
+    while (!bailed.player.grounded && bailed.player.vy > -8) stepWorld(bailed, hold({}));
+    stepWorld(bailed, hold({ up: true, upPressed: true }));
+    land(bailed);
+    expect(bailed.player.bail).toBe(28);
+    expect(bailed.score.jumpHeightTicks).toBeGreaterThan(0);
+    expect(bailed.score.jumpHeight).toBeGreaterThan(1);
+  });
+
+  it("does not show height after a crash or after rolling off an edge", () => {
+    const crashed = createWorld(1);
+    ride(crashed, 30);
+    jump(crashed);
+    crashed.player.y = -8;
+    stepWorld(crashed, hold({}));
+    expect(crashed.crashTicks).toBeGreaterThan(0);
+    expect(crashed.score.jumpHeightTicks).toBe(0);
+
+    const rolled = createWorld(1);
+    rolled.started = true;
+    rolled.player.x = 69.4;
+    rolled.player.y = 5.68;
+    rolled.player.speed = 10;
+    rolled.player.vx = 10;
+    rolled.player.grounded = true;
+    for (let i = 0; i < 80; i++) {
+      stepWorld(rolled, hold({ accel: true }));
+      if (rolled.player.grounded && i > 8) break;
+    }
+    expect(rolled.crashTicks).toBe(0);
+    expect(rolled.player.grounded).toBe(true);
+    expect(rolled.score.jumpHeightTicks).toBe(0);
   });
 });
 

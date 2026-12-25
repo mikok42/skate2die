@@ -9,12 +9,14 @@ export class Hud {
   readonly #trick: HTMLElement;
   readonly #timer: HTMLElement;
   readonly #score: HTMLElement;
+  readonly #jump: HTMLElement;
 
   constructor(root: ParentNode) {
     this.#debug = find(root, "#debug");
     this.#trick = find(root, "#trick");
     this.#timer = find(root, "#timer");
     this.#score = find(root, "#score");
+    this.#jump = find(root, "#jump");
   }
 
   update(world: World, { fps, frameMs }: FrameStats): void {
@@ -37,6 +39,9 @@ export class Hud {
     this.#score.textContent = scoreText(world);
     this.#score.classList.toggle("banked", world.score.flash === "banked" && world.score.flashTicks > 0);
     this.#score.classList.toggle("lost", (world.score.flash === "lost" || world.score.flash === "streak") && world.score.flashTicks > 0);
+
+    this.#jump.textContent =
+      world.score.jumpHeightTicks > 0 ? `HEIGHT ${world.score.jumpHeight.toFixed(1)} m` : "";
   }
 }
 
@@ -57,7 +62,7 @@ function scoreText(world: World): string {
   const score = world.score;
   const pending = pendingScore(score);
   const model = scoreModel(score.model);
-  const label = comboLabel(score, score.pendingOllie > 0);
+  const label = comboLabel(score, score.pendingOllie > 0 || score.highOllie);
   const lines = [`SCORE ${score.total}`, model.label];
   if (label) {
     lines.push(label);

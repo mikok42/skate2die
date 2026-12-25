@@ -11,9 +11,6 @@ export type TrickPose = {
   grab: number;
 };
 
-/** What landing does when this trick is still unfinished. */
-export type UnfinishedLanding = "keep" | "bail";
-
 /** One air trick: its name, base points, how long it takes, and the pose it draws. */
 export abstract class Trick {
   abstract readonly id: TrickId;
@@ -23,8 +20,6 @@ export abstract class Trick {
   abstract readonly channel: TrickChannel;
   /** Grab stays up while the key is held; the others play out on their own. */
   readonly held: boolean = false;
-  /** Default: unfinished at landing scores nothing and the ride continues. */
-  readonly unfinishedLanding: UnfinishedLanding = "keep";
 
   pose(progress: number): TrickPose {
     const t = Math.max(0, Math.min(1, progress));

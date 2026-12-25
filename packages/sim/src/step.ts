@@ -34,7 +34,7 @@ import { prngNext } from "./prng.ts";
 import { Rider } from "./scripting/rider.ts";
 import { sampleGround, trackBounds } from "./terrain.ts";
 import type { PlayerState, World } from "./types.ts";
-import { bank, comboLabel, landCombo, loseCombo, noteTakeoff, tickAirTricks, tickScore, unfinishedLandingBails } from "./scoring/combo.ts";
+import { bank, comboLabel, landCombo, loseCombo, noteHighOllie, notePeak, noteTakeoff, tickAirTricks, tickScore, unfinishedLandingBails } from "./scoring/combo.ts";
 import { beginCrash, respawnAtCheckpoint } from "./world.ts";
 
 function quantizePlayer(p: PlayerState): void {
@@ -56,7 +56,7 @@ function setCombo(p: PlayerState, score: World["score"]): void {
 function land(p: PlayerState, groundY: number, tx: number, ty: number, bailTrick: boolean): void {
   const impact = p.vy < 0 ? -p.vy : 0;
   const names: string[] = [];
-  if (p.jumping || p.combo.includes("OLLIE")) names.push("OLLIE");
+  if (p.jumping || p.combo.includes("OLLIE")) names.push(p.popped ? "HIGH OLLIE" : "OLLIE");
   if (p.kickflip >= KICKFLIP_TICKS) names.push("KICKFLIP");
   if (p.grabTicks >= GRAB_MIN_TICKS) names.push("GRAB");
 
@@ -119,8 +119,8 @@ function tryJump(p: PlayerState, input: Input, ground: { tx: number; ty: number 
     p.popped = input.pop;
     p.vx = along * tx;
     p.vy = along * ty + impulse;
-    p.combo = "OLLIE";
-    p.lastTrick = "OLLIE";
+    p.combo = input.pop ? "HIGH OLLIE" : "OLLIE";
+    p.lastTrick = p.combo;
     p.trickAge = 0;
   } else if (
     input.pop &&
@@ -132,6 +132,8 @@ function tryJump(p: PlayerState, input: Input, ground: { tx: number; ty: number 
     p.vy += POP_IMPULSE - JUMP_IMPULSE;
     p.popped = true;
     p.popAnim = OLLIE_POP_TICKS;
+    p.combo = "HIGH OLLIE";
+    p.lastTrick = "HIGH OLLIE";
   }
 }
 
@@ -360,9 +362,10 @@ export function stepWorld(world: World, input: Input, level: Level = GREY_BOX_LE
   updateCrouch(p, input);
   tryJump(p, input, ground);
   if (wasGrounded && !p.grounded) {
-    noteTakeoff(world.score, input, p.jumping);
+    noteTakeoff(world.score, input, p.jumping, p.y, p.popped);
     tookOff = true;
   }
+  if (p.popped) noteHighOllie(world.score);
   if (!p.grounded) tickAirTricks(world.score, input);
   applyScorePose(p, world.score);
   startAirTricks(p, world.score);
@@ -381,8 +384,9 @@ export function stepWorld(world: World, input: Input, level: Level = GREY_BOX_LE
     }
   }
 
-  if (!tookOff && wasGrounded && !p.grounded) noteTakeoff(world.score, input, p.jumping);
-  if (!wasGrounded && p.grounded) landCombo(world.score);
+  if (!tookOff && wasGrounded && !p.grounded) noteTakeoff(world.score, input, p.jumping, p.y, p.popped);
+  if (!p.grounded) notePeak(world.score, p.y);
+  if (!wasGrounded && p.grounded) landCombo(world.score, p.lastTrick === "BAIL" && p.trickAge === 0);
 
   if (fellInGap(world.player, level) || leftLevel(world.player, level)) beginCrash(world);
   stepElements(world, level);

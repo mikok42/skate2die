@@ -5,9 +5,13 @@ import { trickById, type TrickChannel, type TrickId } from "./tricks.ts";
 
 export { STREAK_CAP, STREAK_STEP, STREAK_WINDOW_TICKS, streakMultiplier } from "./streak.ts";
 export const OLLIE_POINTS = 10;
+export const HIGH_OLLIE_POINTS = 30;
+/** World units are already metres: the board is drawn at 42 px per metre. */
+export const JUMP_HEIGHT_SCALE = 1;
 export const TRICK_BUFFER_TICKS = 6;
 export const OVERLAP_SCALE = 1.5;
 const FLASH_TICKS = 48;
+const HEIGHT_TICKS = 90;
 const CHANNELS: readonly TrickChannel[] = ["roll", "yaw", "hands"];
 
 export type ArrowName = "up" | "down" | "left" | "right";
@@ -33,6 +37,12 @@ export type ScoreState = {
   model: ScoreModelId;
   total: number;
   pendingOllie: number;
+  highOllie: boolean;
+  takeoffY: number;
+  peakY: number;
+  jumped: boolean;
+  jumpHeight: number;
+  jumpHeightTicks: number;
   entries: ScoredEntry[];
   repeats: Partial<Record<TrickId, number>>;
   channels: Record<TrickChannel, ChannelRun>;
@@ -53,6 +63,12 @@ export function createScore(model: ScoreModelId = "variety"): ScoreState {
     model,
     total: 0,
     pendingOllie: 0,
+    highOllie: false,
+    takeoffY: 0,
+    peakY: 0,
+    jumped: false,
+    jumpHeight: 0,
+    jumpHeightTicks: 0,
     entries: [],
     repeats: {},
     channels: emptyChannels(),
@@ -105,7 +121,7 @@ export function pendingScore(score: ScoreState): {
   };
 }
 
-export function noteTakeoff(score: ScoreState, input: Input, ollie: boolean): void {
+export function noteTakeoff(score: ScoreState, input: Input, ollie: boolean, y: number, popped: boolean): void {
   score.locked = {
     up: input.up,
     down: input.grab,
@@ -114,8 +130,24 @@ export function noteTakeoff(score: ScoreState, input: Input, ollie: boolean): vo
   };
   score.channels = emptyChannels();
   score.flightTick = 0;
-  if (ollie) score.pendingOllie += OLLIE_POINTS;
+  if (ollie) {
+    score.highOllie = popped;
+    score.pendingOllie += popped ? HIGH_OLLIE_POINTS : OLLIE_POINTS;
+    score.jumped = true;
+    score.takeoffY = y;
+    score.peakY = y;
+  }
   clearPose(score);
+}
+
+export function notePeak(score: ScoreState, y: number): void {
+  if (score.jumped && y > score.peakY) score.peakY = y;
+}
+
+export function noteHighOllie(score: ScoreState): void {
+  if (!score.jumped || score.highOllie) return;
+  score.highOllie = true;
+  if (score.pendingOllie >= OLLIE_POINTS) score.pendingOllie += HIGH_OLLIE_POINTS - OLLIE_POINTS;
 }
 
 export function releaseLocks(score: ScoreState, input: Input): void {
@@ -134,20 +166,18 @@ export function tickAirTricks(score: ScoreState, input: Input): void {
   blendPoses(score);
 }
 
-/** True when an unfinished trick asks to bail the landing. */
+/** True when a trick is still unfinished at touchdown, so the landing bails. */
 export function unfinishedLandingBails(score: ScoreState): boolean {
-  for (const channel of CHANNELS) {
-    const run = score.channels[channel];
-    if (!run.id) continue;
-    const trick = trickById(run.id);
-    const unfinished = trick.held ? run.tick < trick.duration : true;
-    if (unfinished && trick.unfinishedLanding === "bail") return true;
-  }
-  return false;
+  return unfinishedAtTouchdown(score);
 }
 
-export function landCombo(score: ScoreState): void {
-  const failed = unfinishedAtTouchdown(score);
+export function landCombo(score: ScoreState, bailed: boolean): void {
+  const failed = unfinishedAtTouchdown(score) || bailed;
+  if (score.jumped) showHeight(score);
+  if (failed) {
+    loseFlight(score);
+    return;
+  }
   for (const channel of CHANNELS) {
     const run = score.channels[channel];
     if (!run.id) continue;
@@ -159,26 +189,22 @@ export function landCombo(score: ScoreState): void {
   const gained = score.entries.length;
   bank(score);
   if (gained > 0) score.streak += gained;
-  if (failed) endStreak(score);
+  score.highOllie = false;
 }
 
 /** Counts the 4 s gap and the flash. A trick still in the air holds the timer. */
 export function tickScore(score: ScoreState): void {
   if (score.flashTicks > 0) score.flashTicks -= 1;
+  if (score.jumpHeightTicks > 0) score.jumpHeightTicks -= 1;
   if (score.streakLeft <= 0 || trickInProgress(score)) return;
   score.streakLeft -= 1;
   if (score.streakLeft === 0) endStreak(score);
 }
 
 export function loseCombo(score: ScoreState): void {
-  const lost = pendingScore(score).total;
-  const hadStreak = score.streak > 0 || score.entries.length > 0 || score.streakLeft > 0;
-  score.entries = [];
-  score.pendingOllie = 0;
-  score.channels = emptyChannels();
-  clearPose(score);
-  if (lost > 0) showFlash(score, "lost", lost);
-  if (hadStreak) endStreak(score);
+  score.jumpHeightTicks = 0;
+  score.jumped = false;
+  loseFlight(score);
 }
 
 export function bank(score: ScoreState): void {
@@ -188,13 +214,14 @@ export function bank(score: ScoreState): void {
   score.total += amount;
   score.entries = [];
   score.pendingOllie = 0;
+  score.highOllie = false;
   showFlash(score, "banked", amount);
 }
 
 /** Names in start order. Overlapping tricks are marked with a star. */
 export function comboLabel(score: ScoreState, ollie: boolean): string {
   const parts: { startTick: number; text: string }[] = [];
-  if (ollie || score.pendingOllie > 0) parts.push({ startTick: 0, text: "OLLIE" });
+  if (ollie || score.pendingOllie > 0) parts.push({ startTick: 0, text: score.highOllie ? "HIGH OLLIE" : "OLLIE" });
   for (const entry of score.entries) {
     parts.push({ startTick: entry.startTick, text: mark(entry.name, entry.overlapped) });
   }
@@ -291,6 +318,25 @@ function award(score: ScoreState, run: ChannelRun): void {
   });
   score.repeats[run.id] = seen + 1;
   score.streakLeft = STREAK_WINDOW_TICKS;
+}
+
+function loseFlight(score: ScoreState): void {
+  const lost = pendingScore(score).total;
+  const hadStreak = score.streak > 0 || score.entries.length > 0 || score.streakLeft > 0;
+  score.entries = [];
+  score.pendingOllie = 0;
+  score.highOllie = false;
+  score.channels = emptyChannels();
+  clearPose(score);
+  if (lost > 0) showFlash(score, "lost", lost);
+  if (hadStreak) endStreak(score);
+}
+
+function showHeight(score: ScoreState): void {
+  const metres = (score.peakY - score.takeoffY) * JUMP_HEIGHT_SCALE;
+  score.jumpHeight = Math.round(metres * 10) / 10;
+  score.jumpHeightTicks = HEIGHT_TICKS;
+  score.jumped = false;
 }
 
 function unfinishedAtTouchdown(score: ScoreState): boolean {
